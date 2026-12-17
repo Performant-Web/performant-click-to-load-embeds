@@ -8,12 +8,13 @@
 namespace Performant\ClickToLoadEmbeds\Admin;
 
 use Performant\ClickToLoadEmbeds\Backfill;
+use Performant\ClickToLoadEmbeds\Diagnostics;
 use Performant\ClickToLoadEmbeds\Settings;
 use Performant\ClickToLoadEmbeds\Thumbnails;
 
 /**
  * The settings form (Settings API, options.php) and the "Fetch missing thumbnails" form (admin-post.php).
- * A page reload shows the backfill's progress, so the screen loads no script of its own.
+ * A page reload shows the backfill's progress; the only script is the Copy diagnostics button's, on this screen alone.
  */
 final class SettingsScreen {
 
@@ -32,6 +33,19 @@ final class SettingsScreen {
 		add_action( 'admin_menu', array( self::class, 'add_page' ) );
 		add_action( 'admin_init', array( Settings::class, 'register' ) );
 		add_action( 'admin_post_' . self::ACTION, array( self::class, 'handle_backfill' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
+	}
+
+	/**
+	 * Enqueues the Copy diagnostics script on this screen only (design-guidance 8).
+	 *
+	 * @param string $hook_suffix The admin screen's hook suffix.
+	 */
+	public static function enqueue( string $hook_suffix ): void {
+		if ( 'settings_page_' . self::SLUG !== $hook_suffix ) {
+			return;
+		}
+		wp_enqueue_script( 'perfembed-diagnostics', plugins_url( 'assets/js/diagnostics.js', PERFEMBED_FILE ), array(), PERFEMBED_VERSION, array( 'in_footer' => true ) );
 	}
 
 	/**
@@ -92,6 +106,7 @@ final class SettingsScreen {
 		echo '</form>';
 		self::status_section( $settings['thumbnails'] );
 		self::backfill_section( $settings['thumbnails'] );
+		self::support_section();
 		echo '</div>';
 	}
 
@@ -199,7 +214,7 @@ final class SettingsScreen {
 		echo '<th scope="col">' . esc_html__( 'Fix', 'performant-click-to-load-embeds' ) . '</th>';
 		echo '</tr></thead><tbody>';
 		foreach ( $summary['causes'] as $cause => $count ) {
-			list( $why, $fix ) = self::cause_words( (string) $cause );
+			list( $why, $fix ) = Diagnostics::cause_words( (string) $cause );
 			printf(
 				'<tr><td>%1$s</td><td>%2$d</td><td>%3$s <a href="%4$s" aria-label="%5$s">%6$s</a></td></tr>',
 				esc_html( $why ),
@@ -211,34 +226,6 @@ final class SettingsScreen {
 			);
 		}
 		echo '</tbody></table>';
-	}
-
-	/**
-	 * A failure cause in plain words, and its fix ('' when there is none).
-	 *
-	 * @param string $cause A cause recorded by Thumbnails.
-	 * @return array{0: string, 1: string}
-	 */
-	private static function cause_words( string $cause ): array {
-		$later   = __( 'Try Fetch missing thumbnails again later.', 'performant-click-to-load-embeds' );
-		$nothing = __( 'Nothing to do: the placeholder shows the title without a picture.', 'performant-click-to-load-embeds' );
-		$known   = array(
-			'http_404'     => array( __( "The provider says the video doesn't exist or isn't public.", 'performant-click-to-load-embeds' ), __( 'Make the video public, then click Fetch missing thumbnails.', 'performant-click-to-load-embeds' ) ),
-			'timeout'      => array( __( "The provider didn't answer within 5 seconds.", 'performant-click-to-load-embeds' ), $later ),
-			'too_large'    => array( __( 'The picture was larger than 1 MB.', 'performant-click-to-load-embeds' ), $nothing ),
-			'not_image'    => array( __( "The provider sent something that isn't a picture.", 'performant-click-to-load-embeds' ), $later ),
-			'host_refused' => array( __( "The picture's address wasn't on the provider's image host, so it wasn't fetched.", 'performant-click-to-load-embeds' ), $nothing ),
-			'write_failed' => array( __( "The picture couldn't be saved in wp-content/uploads/performant-embeds/.", 'performant-click-to-load-embeds' ), __( 'Make sure WordPress can write to the uploads folder, then click Fetch missing thumbnails.', 'performant-click-to-load-embeds' ) ),
-		);
-		if ( isset( $known[ $cause ] ) ) {
-			return $known[ $cause ];
-		}
-		if ( preg_match( '/^http_(\d+)$/', $cause, $code ) ) {
-			// translators: %s: an HTTP status code, e.g. 503.
-			return array( sprintf( __( 'The provider answered with HTTP %s.', 'performant-click-to-load-embeds' ), $code[1] ), $later );
-		}
-		// translators: %s: the cause as recorded, e.g. http_error.
-		return array( sprintf( __( 'Unknown cause: %s.', 'performant-click-to-load-embeds' ), $cause ), '' );
 	}
 
 	/**
@@ -268,6 +255,17 @@ final class SettingsScreen {
 			echo '<p class="description">' . esc_html__( 'Turn on local thumbnails first.', 'performant-click-to-load-embeds' ) . '</p>';
 		}
 		echo '</form>';
+	}
+
+	/**
+	 * The Support section: the diagnostics block to select, and a Copy button the script reveals (CORE C8).
+	 */
+	private static function support_section(): void {
+		echo '<h2>' . esc_html__( 'Support', 'performant-click-to-load-embeds' ) . '</h2>';
+		echo '<p>' . esc_html__( 'Copy this and paste it in your support request. It holds versions and settings, nothing personal.', 'performant-click-to-load-embeds' ) . '</p>';
+		echo '<p><label for="perfembed-diagnostics">' . esc_html__( 'Diagnostics', 'performant-click-to-load-embeds' ) . '</label></p>';
+		echo '<textarea id="perfembed-diagnostics" class="large-text code" rows="12" readonly>' . esc_textarea( Diagnostics::text() ) . '</textarea>';
+		echo '<p aria-live="polite"><button type="button" class="button" id="perfembed-copy-diagnostics" data-copied="' . esc_attr__( 'Copied', 'performant-click-to-load-embeds' ) . '" hidden>' . esc_html__( 'Copy diagnostics', 'performant-click-to-load-embeds' ) . '</button></p>';
 	}
 
 	/**
