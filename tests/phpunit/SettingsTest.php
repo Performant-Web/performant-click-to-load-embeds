@@ -32,6 +32,7 @@ class SettingsTest extends WP_UnitTestCase {
 				'vimeo'      => true,
 				'maps'       => true,
 				'thumbnails' => true,
+				'keep_data'  => false,
 				'notice'     => '',
 			),
 			Settings::get()
@@ -77,7 +78,7 @@ class SettingsTest extends WP_UnitTestCase {
 			)
 		);
 		$this->assertArrayNotHasKey( 'surprise', $clean );
-		$this->assertSame( array( 'youtube', 'vimeo', 'maps', 'thumbnails', 'notice' ), array_keys( $clean ) );
+		$this->assertSame( array( 'youtube', 'vimeo', 'maps', 'thumbnails', 'keep_data', 'notice' ), array_keys( $clean ) );
 	}
 
 	public function test_sanitize_treats_a_non_array_as_nothing_ticked() {
@@ -130,5 +131,16 @@ class SettingsTest extends WP_UnitTestCase {
 		Settings::register();
 		global $wp_registered_settings;
 		$this->assertSame( array( Settings::class, 'sanitize' ), $wp_registered_settings[ Settings::OPTION ]['sanitize_callback'] );
+	}
+
+	public function test_keep_data_is_off_by_default(): void {
+		$this->assertFalse( Settings::keep_data() );
+	}
+
+	public function test_keep_data_is_sanitised_as_a_switch(): void {
+		$this->assertTrue( Settings::sanitize( array( 'keep_data' => '1' ) )['keep_data'] );
+		$this->assertFalse( Settings::sanitize( array() )['keep_data'] );
+		update_option( Settings::OPTION, array( 'keep_data' => '1' ) );
+		$this->assertTrue( Settings::keep_data() );
 	}
 }

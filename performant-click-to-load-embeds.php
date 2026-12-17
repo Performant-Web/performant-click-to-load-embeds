@@ -35,4 +35,5 @@ if ( ! Performant\ClickToLoadEmbeds\Requirements::are_met( PHP_VERSION, get_blog
 require_once __DIR__ . '/src/Autoloader.php';
 Performant\ClickToLoadEmbeds\Autoloader::register( __DIR__ . '/src' );
 
+register_deactivation_hook( __FILE__, array( 'Performant\\ClickToLoadEmbeds\\Lifecycle', 'deactivate' ) );
 add_action( 'plugins_loaded', array( Performant\ClickToLoadEmbeds\Plugin::class, 'boot' ) );

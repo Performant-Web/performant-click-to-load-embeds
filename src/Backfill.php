@@ -16,8 +16,8 @@ final class Backfill {
 
 	public const OPTION = 'perfembed_backfill';
 	public const HOOK   = 'perfembed_backfill_batch';
+	public const LOCK   = 'perfembed_backfill_lock';
 
-	private const LOCK       = 'perfembed_backfill_lock';
 	private const LOCK_TTL   = 60;
 	private const BATCH_SIZE = 20;
 	private const BATCH_TIME = 20;

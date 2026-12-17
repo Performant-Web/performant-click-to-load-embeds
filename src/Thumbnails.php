@@ -17,8 +17,8 @@ use WP_Post;
 final class Thumbnails {
 
 	public const META = '_perfembed_thumbs';
+	public const DIR  = 'performant-embeds';
 
-	private const DIR       = 'performant-embeds';
 	private const TIMEOUT   = 5;
 	private const MAX_BYTES = MB_IN_BYTES;
 

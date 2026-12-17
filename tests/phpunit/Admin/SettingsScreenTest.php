@@ -292,4 +292,17 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		$this->assertTrue( wp_script_is( 'perfembed-diagnostics', 'enqueued' ) );
 		wp_dequeue_script( 'perfembed-diagnostics' );
 	}
+
+	public function test_the_keep_data_checkbox_is_shown_and_saved(): void {
+		$html = $this->screen();
+		$this->assertStringContainsString( 'name="perfembed_settings[keep_data]"', $html );
+		$this->assertStringContainsString( 'Keep data when the plugin is deleted', $html );
+		$this->assertStringContainsString( 'Deactivating never removes anything.', $html );
+		$this->assertStringNotContainsString( 'name="perfembed_settings[keep_data]" value="1" checked', $html );
+
+		Settings::register();
+		update_option( Settings::OPTION, array( 'keep_data' => '1' ) );
+		$this->assertTrue( get_option( Settings::OPTION )['keep_data'] );
+		$this->assertStringContainsString( "name=\"perfembed_settings[keep_data]\" value=\"1\" checked='checked'", $this->screen() );
+	}
 }

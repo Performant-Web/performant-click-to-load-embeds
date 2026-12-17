@@ -19,6 +19,12 @@ Performant Click-to-Load Embeds is in development and not yet released.
 
 Open Settings → Click-to-Load Embeds and scroll to Support. Click "Copy diagnostics" (or select the text in the box) and paste it in your support request. You'll find the same details in Tools → Site Health → Info, under Performant Click-to-Load Embeds. The block holds versions and settings, nothing personal, and the plugin never sends it anywhere: only you do, by pasting it.
 
+= What happens when I deactivate or delete the plugin? =
+
+Deactivating gives you back your embeds exactly as they were and never removes anything: your settings, the thumbnail records and the stored thumbnails stay. If "Fetch missing thumbnails" was running, it is cancelled; start it again after you reactivate.
+
+Deleting the plugin removes its settings, the thumbnail job's state, the thumbnail records in your posts' data and the `uploads/performant-embeds/` folder with the stored thumbnails, and nothing else. To keep them, tick "Keep data when the plugin is deleted" in Settings → Click-to-Load Embeds before you delete it. On a multisite network, each site's own setting decides for that site.
+
 == External services ==
 
 This plugin works with embeds from YouTube, a service run by Google. Nothing is sent to YouTube for this plugin unless one of the following happens:
@@ -64,3 +70,4 @@ Google's privacy policy: https://policies.google.com/privacy
 * Settings → Click-to-Load Embeds: turn YouTube, Vimeo or Google Maps on or off, turn local thumbnails on or off, and change the line of text under the placeholder (`%s` is the provider's name). "Fetch missing thumbnails" starts the job for older posts; reload the screen to see its progress, or cancel it.
 * Settings → Click-to-Load Embeds now has a Status section: how many video thumbnails are stored on your site and how many could not be fetched, grouped by cause, each with what to do about it and a Learn more link. A video used in several posts counts once.
 * Settings → Click-to-Load Embeds now has a Support section with a Copy diagnostics block: versions, the settings switches, WP-Cron, the thumbnail job and the thumbnail counts, nothing personal, to paste in a support request. The plugin's settings and thumbnail status also appear in Tools → Site Health → Info.
+* Deactivating keeps all your data and cancels a running "Fetch missing thumbnails". A new "Keep data when the plugin is deleted" setting (off by default) decides whether deleting the plugin leaves the settings and the stored thumbnails; the cleanup itself is wired to plugin deletion in the next release step.
