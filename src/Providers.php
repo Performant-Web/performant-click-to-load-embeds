@@ -7,7 +7,9 @@
 
 namespace Performant\ClickToLoadEmbeds;
 
+use Performant\ClickToLoadEmbeds\Providers\GoogleMaps;
 use Performant\ClickToLoadEmbeds\Providers\Provider;
+use Performant\ClickToLoadEmbeds\Providers\Vimeo;
 use Performant\ClickToLoadEmbeds\Providers\YouTube;
 
 /**
@@ -26,7 +28,7 @@ final class Providers {
 		 *
 		 * @param array<mixed> $providers The Provider objects, asked in this order. Anything else is skipped.
 		 */
-		$providers = (array) apply_filters( 'perfembed_providers', array( new YouTube() ) );
+		$providers = (array) apply_filters( 'perfembed_providers', array( new YouTube(), new Vimeo(), new GoogleMaps() ) );
 
 		$by_slug = array();
 		foreach ( $providers as $provider ) {

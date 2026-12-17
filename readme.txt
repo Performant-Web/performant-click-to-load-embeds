@@ -24,8 +24,28 @@ This plugin works with embeds from YouTube, a service run by Google. Nothing is 
 YouTube's terms of service: https://www.youtube.com/t/terms
 Google's privacy policy: https://policies.google.com/privacy
 
+The plugin also works with embeds from Vimeo. Nothing is sent to Vimeo for this plugin unless one of the following happens:
+
+* **A visitor clicks a video placeholder.** The visitor's own browser then loads the video from `player.vimeo.com` with `dnt=1`, Vimeo's "do not track" setting. Before the click, the page makes no request to Vimeo.
+* **A visitor has JavaScript turned off.** The placeholder is then a plain link to the video's page on `vimeo.com`. The visitor's browser contacts Vimeo only if they follow the link.
+* **You save a post that has a new video, with local thumbnails on.** Your server asks Vimeo's oEmbed address (`vimeo.com/api/oembed.json`) once for the video's details, sending only the video's address, then fetches the thumbnail picture from Vimeo's image host (`i.vimeocdn.com`) and stores it on your site. Turn local thumbnails off in the settings to stop these requests.
+
+Vimeo's terms of service: https://vimeo.com/terms
+Vimeo's privacy policy: https://vimeo.com/privacy
+
+The plugin also works with Google Maps embeds. Nothing is sent to Google Maps for this plugin unless one of the following happens:
+
+* **A visitor clicks a map placeholder.** The visitor's own browser then loads the map from the address you embedded (`www.google.com/maps/embed` or `maps.google.com`). Before the click, the page makes no request to Google.
+* **A visitor has JavaScript turned off.** The placeholder is then a plain link to the same address. The visitor's browser contacts Google only if they follow the link.
+
+The server never contacts Google Maps: a map's placeholder is a plain panel, with no picture to fetch.
+
+Google Maps' terms of service: https://maps.google.com/help/terms_maps/
+Google's privacy policy: https://policies.google.com/privacy
+
 == Changelog ==
 
 = 0.1.0 =
 * In development.
 * Recognises YouTube videos, Shorts and playlists, keeping the start time (the provider registry; nothing is replaced on the page yet).
+* Recognises Vimeo videos (public, channel and unlisted, keeping the start time) and Google Maps embeds.
