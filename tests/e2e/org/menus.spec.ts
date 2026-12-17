@@ -8,7 +8,12 @@ const PLUGIN = 'performant-click-to-load-embeds/performant-click-to-load-embeds'
 
 type Entry = { key: string; label: string };
 
-const OURS: Entry[] = [];
+const OURS: Entry[] = [
+	{
+		key: 'options-general.php → options-general.php?page=performant-click-to-load-embeds',
+		label: 'Click-to-Load Embeds',
+	},
+];
 
 async function menuSnapshot( page: Page ): Promise< Entry[] > {
 	await page.goto( '/wp-admin/index.php' );
