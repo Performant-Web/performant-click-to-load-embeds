@@ -101,6 +101,7 @@ final class SettingsScreen {
 		self::providers_row( $settings );
 		self::thumbnails_row( $settings );
 		self::notice_row( $settings );
+		self::keep_data_row( $settings );
 		echo '</tbody></table>';
 		submit_button();
 		echo '</form>';
@@ -113,7 +114,7 @@ final class SettingsScreen {
 	/**
 	 * The Providers fieldset.
 	 *
-	 * @param array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, notice: string} $settings The settings.
+	 * @param array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, keep_data: bool, notice: string} $settings The settings.
 	 */
 	private static function providers_row( array $settings ): void {
 		$label = __( 'Providers', 'performant-click-to-load-embeds' );
@@ -133,7 +134,7 @@ final class SettingsScreen {
 	/**
 	 * The Local thumbnails checkbox.
 	 *
-	 * @param array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, notice: string} $settings The settings.
+	 * @param array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, keep_data: bool, notice: string} $settings The settings.
 	 */
 	private static function thumbnails_row( array $settings ): void {
 		$label = __( 'Local thumbnails', 'performant-click-to-load-embeds' );
@@ -144,9 +145,22 @@ final class SettingsScreen {
 	}
 
 	/**
+	 * The Keep data checkbox (SPEC §10).
+	 *
+	 * @param array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, keep_data: bool, notice: string} $settings The settings.
+	 */
+	private static function keep_data_row( array $settings ): void {
+		$label = __( 'Keep data when the plugin is deleted', 'performant-click-to-load-embeds' );
+		echo '<tr><th scope="row">' . esc_html__( 'Data', 'performant-click-to-load-embeds' ) . '</th><td>';
+		self::checkbox( 'keep_data', $label, $settings['keep_data'], 'perfembed-keep-data-help' );
+		echo '<p class="description" id="perfembed-keep-data-help">' . esc_html__( 'Keeps the settings and the stored thumbnails if you delete the plugin. Deactivating never removes anything.', 'performant-click-to-load-embeds' ) . '</p>';
+		echo '</td></tr>';
+	}
+
+	/**
 	 * The line of text input.
 	 *
-	 * @param array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, notice: string} $settings The settings.
+	 * @param array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, keep_data: bool, notice: string} $settings The settings.
 	 */
 	private static function notice_row( array $settings ): void {
 		$id = 'perfembed-notice';

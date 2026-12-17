@@ -22,12 +22,13 @@ final class Settings {
 	/**
 	 * The switches, each a boolean. The provider slugs are the Provider::slug() values.
 	 */
-	private const SWITCHES = array( 'youtube', 'vimeo', 'maps', 'thumbnails' );
+	private const SWITCHES = array( 'youtube', 'vimeo', 'maps', 'thumbnails', 'keep_data' );
 
 	/**
-	 * The settings as they are before anyone saves the screen. Every switch is on (SPEC F7, Decision 1).
+	 * The settings as they are before anyone saves the screen. Every provider and thumbnails are on
+	 * (SPEC F7, Decision 1); Keep data is off, so uninstall cleans up (SPEC §10).
 	 *
-	 * @return array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, notice: string}
+	 * @return array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, keep_data: bool, notice: string}
 	 */
 	public static function defaults(): array {
 		return array(
@@ -35,6 +36,7 @@ final class Settings {
 			'vimeo'      => true,
 			'maps'       => true,
 			'thumbnails' => true,
+			'keep_data'  => false,
 			'notice'     => '',
 		);
 	}
@@ -42,7 +44,7 @@ final class Settings {
 	/**
 	 * The stored settings over the defaults. Unknown keys and a non-array option are ignored.
 	 *
-	 * @return array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, notice: string}
+	 * @return array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, keep_data: bool, notice: string}
 	 */
 	public static function get(): array {
 		$defaults = self::defaults();
@@ -80,6 +82,13 @@ final class Settings {
 	}
 
 	/**
+	 * Whether uninstall leaves the settings, the meta and the stored thumbnails in place (SPEC §10).
+	 */
+	public static function keep_data(): bool {
+		return self::get()['keep_data'];
+	}
+
+	/**
 	 * The line of text under a placeholder's button, with the provider's name in place of %s.
 	 * An empty saved line means the default; a saved line without %s is used exactly as written.
 	 *
@@ -99,7 +108,7 @@ final class Settings {
 	 * so it becomes false. Tags are stripped from the line of text and it is cut to 200 characters.
 	 *
 	 * @param mixed $input What the form posted.
-	 * @return array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, notice: string}
+	 * @return array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, keep_data: bool, notice: string}
 	 */
 	public static function sanitize( $input ): array {
 		$input = is_array( $input ) ? $input : array();
