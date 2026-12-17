@@ -19,7 +19,7 @@ This plugin works with embeds from YouTube, a service run by Google. Nothing is 
 
 * **A visitor clicks a video placeholder.** The visitor's own browser then loads the video from `www.youtube-nocookie.com`, YouTube's privacy-enhanced address. The click is the visitor's choice, and the line under the button says so. Before the click, the page makes no request to YouTube.
 * **A visitor has JavaScript turned off.** The placeholder is then a plain link to the video's page on `www.youtube.com`. The visitor's browser contacts YouTube only if they follow the link.
-* **You save a post that has a new video, with local thumbnails on.** Your server asks `i.ytimg.com` once for the video's thumbnail picture, sending only the video's id, and stores the picture on your site. Turn local thumbnails off in the settings to stop these requests.
+* **You save a post that has a new video, with local thumbnails on, or run `wp performant-embeds thumbnails` for older posts.** Your server asks `i.ytimg.com` once for the video's thumbnail picture, sending only the video's id, and stores the picture on your site. Turn local thumbnails off in the settings to stop these requests.
 
 YouTube's terms of service: https://www.youtube.com/t/terms
 Google's privacy policy: https://policies.google.com/privacy
@@ -28,7 +28,7 @@ The plugin also works with embeds from Vimeo. Nothing is sent to Vimeo for this 
 
 * **A visitor clicks a video placeholder.** The visitor's own browser then loads the video from `player.vimeo.com` with `dnt=1`, Vimeo's "do not track" setting. Before the click, the page makes no request to Vimeo.
 * **A visitor has JavaScript turned off.** The placeholder is then a plain link to the video's page on `vimeo.com`. The visitor's browser contacts Vimeo only if they follow the link.
-* **You save a post that has a new video, with local thumbnails on.** Your server asks Vimeo's oEmbed service on `vimeo.com` once for the video's details, sending only the video's address, then fetches the thumbnail picture from the Vimeo image address that reply gives, and stores it on your site. Turn local thumbnails off in the settings to stop these requests.
+* **You save a post that has a new video, with local thumbnails on, or run `wp performant-embeds thumbnails` for older posts.** Your server asks Vimeo's oEmbed service on `vimeo.com` once for the video's details, sending only the video's address, then fetches the thumbnail picture from the Vimeo image address that reply gives, and stores it on your site. Turn local thumbnails off in the settings to stop these requests.
 
 Vimeo's terms of service: https://vimeo.com/terms
 Vimeo's privacy policy: https://vimeo.com/privacy
@@ -54,3 +54,4 @@ Google's privacy policy: https://policies.google.com/privacy
 * Swaps YouTube, Vimeo and Google Maps embeds for placeholders when a page is shown: embed blocks, auto-embedded links in block and classic content, iframes in post content, the Custom HTML block and text and block widgets. Feeds, the REST API and the editor keep the original embeds, and saved content is never changed. Themes and page builders can pass their own markup through the `perfembed_html` filter. The click that loads the embed comes in the next release step.
 * The click: each placeholder becomes a button ("Play video: <title>", "Load map") that loads the privacy-friendly player in place, at the same size, and moves keyboard focus to it. One small script (under 2 KB gzipped, no jQuery) and under 1 KB of inline style, only on pages with a placeholder.
 * Local thumbnails: when you save a post with a new YouTube or Vimeo video, the server fetches its picture once (5-second limit, 1 MB cap, JPEG, PNG or WebP only), stores it in `uploads/performant-embeds/`, and the placeholder shows it from your site. A failed fetch never stops the save: the placeholder is then neutral, with the title.
+* Older posts: `wp performant-embeds thumbnails` goes through your published posts, 20 posts or 20 seconds at a time, fetching the thumbnails that are missing and trying again the ones that failed, then prints how many it fetched and why any failed (`--format=json` for the full state). The same job runs in the background with WP-Cron; the settings screen's button comes in a later step.
