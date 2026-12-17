@@ -1,0 +1,103 @@
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Browser } from '@playwright/test';
+import { testsCli } from './utils/debug-log';
+import { setPluginStatus } from './utils/main-flow';
+
+// SPEC §5.1 Must never 1: before a click, the visitor's browser asks no embed provider for anything.
+// Every request the page makes is recorded, and every request to a host other than the site's is
+// blocked by the test, so nothing can leave even if we fail. tests/e2e/fixtures/oembed-stub.php
+// answers the oEmbed lookups, since the sandbox has no network (SPEC §9).
+const PROVIDER_HOSTS = [
+	'youtube.com',
+	'youtube-nocookie.com',
+	'ytimg.com',
+	'googlevideo.com',
+	'vimeo.com',
+	'vimeocdn.com',
+	'google.com',
+	'gstatic.com',
+	'googleapis.com',
+];
+
+const CONTENT = [
+	'<!-- wp:embed {"url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ","type":"video","providerNameSlug":"youtube"} -->',
+	'<figure class="wp-block-embed is-type-video is-provider-youtube wp-block-embed-youtube"><div class="wp-block-embed__wrapper">',
+	'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+	'</div></figure>',
+	'<!-- /wp:embed -->',
+	'',
+	'<!-- wp:freeform -->',
+	'<p>Classic text.</p>',
+	'',
+	'https://vimeo.com/76979871',
+	'',
+	'<!-- /wp:freeform -->',
+	'',
+	'<!-- wp:html -->',
+	'<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12" width="600" height="450" loading="lazy"></iframe>',
+	'<!-- /wp:html -->',
+].join( '\n' );
+
+const STUB = 'wp-content/mu-plugins/perfembed-oembed-stub.php';
+
+/** Every URL a logged-out visit to the page asks for; any host other than the site's is blocked. */
+async function visit( browser: Browser, url: string, site: string ) {
+	const context = await browser.newContext( { storageState: { cookies: [], origins: [] } } );
+	const requested: string[] = [];
+	await context.route( '**/*', ( route ) => {
+		const target = new URL( route.request().url() );
+		requested.push( target.href );
+		return /^https?:$/.test( target.protocol ) && target.host !== site ? route.abort( 'blockedbyclient' ) : route.continue();
+	} );
+	const page = await context.newPage();
+	await page.goto( url, { waitUntil: 'load' } );
+	return { context, page, requested };
+}
+
+function toProviderHosts( urls: string[] ): string[] {
+	return urls.filter( ( url ) => {
+		const host = new URL( url ).hostname;
+		return PROVIDER_HOSTS.some( ( provider ) => host === provider || host.endsWith( `.${ provider }` ) );
+	} );
+}
+
+test.describe( 'Embeds: placeholders before a click', () => {
+	let postId = 0;
+	let link = '';
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		testsCli( `mkdir -p wp-content/mu-plugins && cp wp-content/plugins/performant-click-to-load-embeds/tests/e2e/fixtures/oembed-stub.php ${ STUB }` );
+		await setPluginStatus( requestUtils, 'active' );
+		const post = await requestUtils.createPost( { title: 'Three embeds', content: CONTENT, status: 'publish' } );
+		postId = post.id;
+		link = post.link;
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await setPluginStatus( requestUtils, 'active' );
+		await requestUtils.rest( { method: 'DELETE', path: `/wp/v2/posts/${ postId }`, params: { force: true } } );
+		testsCli( `rm -f ${ STUB }` );
+	} );
+
+	test( 'the page asks no provider for anything and shows three placeholders', async ( { browser, baseURL } ) => {
+		const site = new URL( baseURL ?? 'http://localhost' ).host;
+		const { context, page, requested } = await visit( browser, link, site );
+
+		await expect( page.locator( 'figure.perfembed' ) ).toHaveCount( 3 );
+		await expect( page.locator( 'iframe' ) ).toHaveCount( 0 );
+		expect( toProviderHosts( requested ), 'requests to an embed provider before a click (Must never 1)' ).toEqual( [] );
+		await context.close();
+	} );
+
+	test( 'without the plugin, the same page has its three original iframes (Must never 2)', async ( { browser, baseURL, requestUtils } ) => {
+		const site = new URL( baseURL ?? 'http://localhost' ).host;
+		await setPluginStatus( requestUtils, 'inactive' );
+		const { context, page } = await visit( browser, link, site );
+
+		await expect( page.locator( 'figure.perfembed' ) ).toHaveCount( 0 );
+		await expect( page.locator( 'iframe[src*="youtube.com/embed/dQw4w9WgXcQ"]' ) ).toHaveCount( 1 );
+		await expect( page.locator( 'iframe[src*="player.vimeo.com/video/76979871"]' ) ).toHaveCount( 1 );
+		await expect( page.locator( 'iframe[src*="google.com/maps/embed"]' ) ).toHaveCount( 1 );
+		await context.close();
+	} );
+} );
