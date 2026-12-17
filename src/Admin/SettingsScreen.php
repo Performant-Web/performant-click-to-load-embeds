@@ -10,7 +10,7 @@ namespace Performant\ClickToLoadEmbeds\Admin;
 use Performant\ClickToLoadEmbeds\Backfill;
 use Performant\ClickToLoadEmbeds\Diagnostics;
 use Performant\ClickToLoadEmbeds\Settings;
-use Performant\ClickToLoadEmbeds\Thumbnails;
+use Performant\ClickToLoadEmbeds\ThumbnailSummary;
 
 /**
  * The settings form (Settings API, options.php) and the "Fetch missing thumbnails" form (admin-post.php).
@@ -210,7 +210,7 @@ final class SettingsScreen {
 			echo '<p>' . esc_html__( 'Local thumbnails are off.', 'performant-click-to-load-embeds' ) . '</p>';
 			return;
 		}
-		$summary = Thumbnails::summary();
+		$summary = ThumbnailSummary::summary();
 		if ( 0 === $summary['stored'] + $summary['failed'] ) {
 			echo '<p>' . esc_html__( 'No thumbnails yet.', 'performant-click-to-load-embeds' ) . '</p>';
 			return;

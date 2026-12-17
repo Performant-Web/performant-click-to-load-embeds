@@ -140,7 +140,7 @@ final class Diagnostics {
 	 * @return array<string, array{label: string, value: string}>
 	 */
 	private static function thumbnail_fields(): array {
-		$summary = Thumbnails::summary();
+		$summary = ThumbnailSummary::summary();
 		$value   = 0 === $summary['stored'] + $summary['failed']
 			? 'none'
 			: sprintf( 'stored %1$d, failed %2$d', $summary['stored'], $summary['failed'] );
