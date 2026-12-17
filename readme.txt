@@ -17,3 +17,4 @@ Performant Click-to-Load Embeds is in development and not yet released.
 
 = 0.1.0 =
 * In development.
+* Recognises YouTube videos, Shorts and playlists, keeping the start time (the provider registry; nothing is replaced on the page yet).
