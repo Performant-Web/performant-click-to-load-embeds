@@ -10,6 +10,7 @@ namespace Performant\ClickToLoadEmbeds\Tests\Admin;
 use Performant\ClickToLoadEmbeds\Admin\SettingsScreen;
 use Performant\ClickToLoadEmbeds\Backfill;
 use Performant\ClickToLoadEmbeds\Settings;
+use Performant\ClickToLoadEmbeds\Thumbnails;
 use RuntimeException;
 use WPDieException;
 use WP_UnitTestCase;
@@ -168,5 +169,109 @@ class SettingsScreenTest extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'Turn on local thumbnails first.', $html );
 		$this->assertMatchesRegularExpression( '/<input[^>]*value="Fetch missing thumbnails"[^>]*disabled/', $html );
+	}
+
+	/**
+	 * The screen's HTML, as an administrator.
+	 */
+	private function screen(): string {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ob_start();
+		SettingsScreen::render();
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * A failed meta entry.
+	 *
+	 * @param string $cause The cause.
+	 * @return array{file: string, status: string, cause: string, at: int}
+	 */
+	private static function failed( string $cause ): array {
+		return array(
+			'file'   => '',
+			'status' => 'failed',
+			'cause'  => $cause,
+			'at'     => 1700000000,
+		);
+	}
+
+	public function test_the_status_section_shows_the_counts_and_each_cause_with_its_fix(): void {
+		$causes = array( 'http_404', 'http_503', 'timeout', 'too_large', 'not_image', 'host_refused', 'write_failed', 'weird' );
+		$meta   = array(
+			'youtube:ok' => array(
+				'file'   => 'youtube/ok.jpg',
+				'status' => 'ok',
+				'cause'  => '',
+				'at'     => 1700000000,
+			),
+		);
+		foreach ( $causes as $cause ) {
+			$meta[ 'youtube:' . $cause ] = self::failed( $cause );
+		}
+		update_post_meta( self::factory()->post->create(), Thumbnails::META, $meta );
+
+		$html = $this->screen();
+
+		$this->assertStringContainsString( '<h2>Status</h2>', $html );
+		$this->assertStringContainsString( 'Thumbnails stored: 1', $html );
+		$this->assertStringContainsString( 'Thumbnails that could not be fetched: 8', $html );
+		$expected = array(
+			'The provider says the video doesn&#039;t exist or isn&#039;t public.',
+			'Make the video public, then click Fetch missing thumbnails.',
+			'The provider answered with HTTP 503.',
+			'Try Fetch missing thumbnails again later.',
+			'The provider didn&#039;t answer within 5 seconds.',
+			'The picture was larger than 1 MB.',
+			'Nothing to do: the placeholder shows the title without a picture.',
+			'The provider sent something that isn&#039;t a picture.',
+			'The picture&#039;s address wasn&#039;t on the provider&#039;s image host, so it wasn&#039;t fetched.',
+			'The picture couldn&#039;t be saved in wp-content/uploads/performant-embeds/.',
+			'Make sure WordPress can write to the uploads folder, then click Fetch missing thumbnails.',
+			'Unknown cause: weird.',
+		);
+		foreach ( $expected as $words ) {
+			$this->assertStringContainsString( $words, $html );
+		}
+		$this->assertSame( 8, substr_count( $html, 'href="' . SettingsScreen::GUIDE . '"' ) );
+		$this->assertStringContainsString( 'aria-label="Learn more: thumbnails that could not be fetched"', $html );
+		$this->assertLessThan( strpos( $html, '<h2>Fetch missing thumbnails</h2>' ), strpos( $html, '<h2>Status</h2>' ) );
+	}
+
+	public function test_the_status_section_without_failures_shows_the_stored_line_only(): void {
+		update_post_meta(
+			self::factory()->post->create(),
+			Thumbnails::META,
+			array(
+				'youtube:ok' => array(
+					'file'   => 'youtube/ok.jpg',
+					'status' => 'ok',
+					'cause'  => '',
+					'at'     => 1700000000,
+				),
+			)
+		);
+
+		$html = $this->screen();
+
+		$this->assertStringContainsString( 'Thumbnails stored: 1', $html );
+		$this->assertStringNotContainsString( 'could not be fetched', $html );
+	}
+
+	public function test_the_status_section_says_when_thumbnails_are_off(): void {
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'thumbnails' => false ) ) );
+		update_post_meta( self::factory()->post->create(), Thumbnails::META, array( 'youtube:a' => self::failed( 'timeout' ) ) );
+
+		$html = $this->screen();
+
+		$this->assertStringContainsString( 'Local thumbnails are off.', $html );
+		$this->assertStringNotContainsString( 'Thumbnails stored', $html );
+	}
+
+	public function test_the_status_section_says_when_nothing_is_recorded(): void {
+		$html = $this->screen();
+
+		$this->assertStringContainsString( 'No thumbnails yet.', $html );
+		$this->assertStringNotContainsString( 'Thumbnails stored', $html );
 	}
 }
