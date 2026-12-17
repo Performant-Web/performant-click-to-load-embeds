@@ -1,5 +1,5 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
-import type { Browser } from '@playwright/test';
+import type { Browser, Locator, Page } from '@playwright/test';
 import { testsCli } from './utils/debug-log';
 import { setPluginStatus } from './utils/main-flow';
 
@@ -41,8 +41,8 @@ const CONTENT = [
 const STUB = 'wp-content/mu-plugins/perfembed-oembed-stub.php';
 
 /** Every URL a logged-out visit to the page asks for; any host other than the site's is blocked. */
-async function visit( browser: Browser, url: string, site: string ) {
-	const context = await browser.newContext( { storageState: { cookies: [], origins: [] } } );
+async function visit( browser: Browser, url: string, site: string, javaScriptEnabled = true ) {
+	const context = await browser.newContext( { storageState: { cookies: [], origins: [] }, javaScriptEnabled } );
 	const requested: string[] = [];
 	await context.route( '**/*', ( route ) => {
 		const target = new URL( route.request().url() );
@@ -61,6 +61,17 @@ function toProviderHosts( urls: string[] ): string[] {
 	} );
 }
 
+/** Presses Tab until the element has focus, as a keyboard user would reach it. */
+async function tabTo( page: Page, target: Locator ): Promise< void > {
+	for ( let presses = 0; presses < 60; presses++ ) {
+		await page.keyboard.press( 'Tab' );
+		if ( await target.evaluate( ( element ) => element === document.activeElement ) ) {
+			return;
+		}
+	}
+	throw new Error( 'Tab never reached the button' );
+}
+
 test.describe( 'Embeds: placeholders before a click', () => {
 	let postId = 0;
 	let link = '';
@@ -71,6 +82,11 @@ test.describe( 'Embeds: placeholders before a click', () => {
 		const post = await requestUtils.createPost( { title: 'Three embeds', content: CONTENT, status: 'publish' } );
 		postId = post.id;
 		link = post.link;
+	} );
+
+	// The deactivation test leaves the plugin off; every other test starts with it on.
+	test.beforeEach( async ( { requestUtils } ) => {
+		await setPluginStatus( requestUtils, 'active' );
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
@@ -98,6 +114,53 @@ test.describe( 'Embeds: placeholders before a click', () => {
 		await expect( page.locator( 'iframe[src*="youtube.com/embed/dQw4w9WgXcQ"]' ) ).toHaveCount( 1 );
 		await expect( page.locator( 'iframe[src*="player.vimeo.com/video/76979871"]' ) ).toHaveCount( 1 );
 		await expect( page.locator( 'iframe[src*="google.com/maps/embed"]' ) ).toHaveCount( 1 );
+		await context.close();
+	} );
+
+	test( 'Tab reaches the YouTube button, Enter loads the privacy-friendly player in place and focuses it (F5, Must never 4 and 5)', async ( { browser, baseURL } ) => {
+		const site = new URL( baseURL ?? 'http://localhost' ).host;
+		const { context, page, requested } = await visit( browser, link, site );
+		const figure = page.locator( 'figure.perfembed--youtube' );
+		const button = figure.getByRole( 'button', { name: 'Play video: Never Gonna Give You Up', exact: true } );
+
+		await expect( button ).toHaveCount( 1 );
+		await expect( figure.locator( 'a.perfembed__link' ) ).toHaveCount( 0 );
+		expect( toProviderHosts( requested ), 'requests to an embed provider before a click' ).toEqual( [] );
+		const before = await figure.boundingBox();
+
+		await tabTo( page, button );
+		await page.keyboard.press( 'Enter' );
+
+		const iframe = figure.locator( 'iframe' );
+		await expect( iframe ).toHaveCount( 1 );
+		expect( await iframe.getAttribute( 'src' ) ).toMatch( /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/ );
+		await expect( iframe ).toHaveAttribute( 'title', 'Never Gonna Give You Up' );
+		await expect( iframe ).toBeFocused();
+		expect( await figure.boundingBox(), 'the box keeps its size (Must never 5)' ).toEqual( before );
+		await context.close();
+	} );
+
+	test( 'a click loads Vimeo with dnt=1 and the map at its own address', async ( { browser, baseURL } ) => {
+		const site = new URL( baseURL ?? 'http://localhost' ).host;
+		const { context, page } = await visit( browser, link, site );
+
+		await page.locator( 'figure.perfembed--vimeo button.perfembed__button' ).click();
+		const vimeo = page.locator( 'figure.perfembed--vimeo iframe' );
+		await expect( vimeo ).toHaveAttribute( 'src', /^https:\/\/player\.vimeo\.com\/video\/76979871\?(.*&)?dnt=1/ );
+
+		await page.getByRole( 'button', { name: 'Load map', exact: true } ).click();
+		await expect( page.locator( 'figure.perfembed--maps iframe' ) ).toHaveAttribute( 'src', 'https://www.google.com/maps/embed?pb=!1m18!1m12' );
+		await context.close();
+	} );
+
+	test( 'with JavaScript off, the placeholder is a link to the video', async ( { browser, baseURL } ) => {
+		const site = new URL( baseURL ?? 'http://localhost' ).host;
+		const { context, page } = await visit( browser, link, site, false );
+
+		const youtube = page.locator( 'figure.perfembed--youtube a.perfembed__link' );
+		await expect( youtube ).toHaveAttribute( 'href', /^https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ/ );
+		await expect( youtube ).toHaveAccessibleName( 'Play video: Never Gonna Give You Up' );
+		await expect( page.locator( 'button.perfembed__button' ) ).toHaveCount( 0 );
 		await context.close();
 	} );
 } );

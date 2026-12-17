@@ -75,6 +75,7 @@ final class Render {
 		if ( null === $provider || ! Settings::enabled( $provider->slug() ) ) {
 			return null;
 		}
+		Assets::needed();
 		return Placeholder::html(
 			$provider,
 			$entry['match'],

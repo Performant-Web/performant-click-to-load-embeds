@@ -61,6 +61,7 @@ class PlaceholderTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-perfembed-title="Never Gonna Give You Up"', $html );
 		$this->assertStringContainsString( 'class="perfembed__link" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"', $html );
 		$this->assertStringContainsString( 'aria-label="Play video: Never Gonna Give You Up"', $html );
+		$this->assertStringContainsString( 'data-perfembed-label="Play video: Never Gonna Give You Up"', $html );
 		$this->assertStringContainsString( '<img src="' . self::THUMB . '" alt="" loading="lazy" decoding="async"', $html );
 		$this->assertStringContainsString( '>Never Gonna Give You Up</span>', $html );
 		$this->assertStringContainsString( '<figcaption class="perfembed__notice">' . self::NOTICE, $html );
@@ -90,6 +91,7 @@ class PlaceholderTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'class="perfembed perfembed--maps perfembed--neutral"', $html );
 		$this->assertStringNotContainsString( '<img', $html );
 		$this->assertStringContainsString( 'aria-label="Load map"', $html );
+		$this->assertStringContainsString( 'data-perfembed-label="Load map"', $html );
 		$this->assertStringContainsString( 'href="' . esc_url( self::MAP ) . '"', $html );
 		$this->assertStringContainsString( 'data-perfembed-src="' . esc_url( self::MAP ) . '"', $html );
 		$this->assertStringContainsString( '>Google Maps</span>', $html );

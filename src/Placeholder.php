@@ -13,7 +13,7 @@ use Performant\ClickToLoadEmbeds\Providers\Provider;
  * Builds the placeholder that stands in for one recognised embed (SPEC F3). Pure: no hooks, no script.
  *
  * The server prints a plain link to the video or map, so it works without JavaScript (Must never 4);
- * the click script upgrades it to a button with the link's aria-label. Nothing in the markup makes the
+ * the click script upgrades it to a button named by data-perfembed-label. Nothing in the markup makes the
  * browser fetch from the provider: its addresses appear only in href and data- attributes (Must never 1).
  */
 final class Placeholder {
@@ -45,7 +45,7 @@ final class Placeholder {
 		}
 
 		return sprintf(
-			'<figure class="%1$s" style="aspect-ratio: %2$s" data-perfembed-src="%3$s" data-perfembed-title="%4$s">'
+			'<figure class="%1$s" style="aspect-ratio: %2$s" data-perfembed-src="%3$s" data-perfembed-title="%4$s" data-perfembed-label="%6$s">'
 				. '<a class="perfembed__link" href="%5$s" aria-label="%6$s">%7$s<span class="perfembed__play" aria-hidden="true"></span><span class="perfembed__title">%8$s</span></a>'
 				. '%9$s</figure>',
 			esc_attr( $classes ),
