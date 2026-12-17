@@ -4,8 +4,8 @@
  * `wp eval-file <this file>`, with the plugin inactive or uninstalled: it uses no plugin code.
  *
  * Prints a JSON list of what still carries our prefix, each as `<where>:<name>`: options and network
- * options, user and post meta keys, cron hooks on any site, Action Scheduler groups, tables, and an
- * uploads folder.
+ * options, user and post meta keys, cron hooks on any site, Action Scheduler groups, tables, and
+ * uploads folders.
  *
  * @package Performant\ClickToLoadEmbeds
  */
@@ -55,7 +55,9 @@ if ( is_multisite() ) {
 	$perfembed_scan( 'sitemeta', $wpdb->prepare( "SELECT DISTINCT meta_key FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s", $perfembed_like ) );
 }
 $perfembed_scan( 'usermeta', $wpdb->prepare( "SELECT DISTINCT meta_key FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $perfembed_like ) );
-foreach ( (array) glob( wp_upload_dir( null, false )['basedir'] . '/*perfembed*' ) as $perfembed_path ) {
+// Our prefix, and the thumbnails folder (Thumbnails::DIR, SPEC F4), which is named for the plugin.
+$perfembed_uploads = wp_upload_dir( null, false )['basedir'];
+foreach ( array_merge( (array) glob( $perfembed_uploads . '/*perfembed*' ), (array) glob( $perfembed_uploads . '/performant-embeds*' ) ) as $perfembed_path ) {
 	$perfembed_found[] = 'uploads:' . basename( (string) $perfembed_path );
 }
 
