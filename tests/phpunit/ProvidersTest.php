@@ -8,7 +8,9 @@
 namespace Performant\ClickToLoadEmbeds\Tests;
 
 use Performant\ClickToLoadEmbeds\Providers;
+use Performant\ClickToLoadEmbeds\Providers\GoogleMaps;
 use Performant\ClickToLoadEmbeds\Providers\Provider;
+use Performant\ClickToLoadEmbeds\Providers\Vimeo;
 use Performant\ClickToLoadEmbeds\Providers\YouTube;
 use WP_UnitTestCase;
 
@@ -22,6 +24,19 @@ class ProvidersTest extends WP_UnitTestCase {
 
 		$this->assertArrayHasKey( 'youtube', $all );
 		$this->assertInstanceOf( YouTube::class, $all['youtube'] );
+	}
+
+	public function test_all_has_youtube_vimeo_and_maps_in_order() {
+		$all = Providers::all();
+
+		$this->assertSame( array( 'youtube', 'vimeo', 'maps' ), array_keys( $all ) );
+		$this->assertInstanceOf( Vimeo::class, $all['vimeo'] );
+		$this->assertInstanceOf( GoogleMaps::class, $all['maps'] );
+	}
+
+	public function test_matches_a_vimeo_url_and_a_maps_embed() {
+		$this->assertSame( 'vimeo', Providers::match( 'https://vimeo.com/76979871' )['provider'] ?? null );
+		$this->assertSame( 'maps', Providers::match( 'https://www.google.com/maps/embed?pb=!1m18' )['provider'] ?? null );
 	}
 
 	public function test_matches_a_youtube_url() {
@@ -63,7 +78,7 @@ class ProvidersTest extends WP_UnitTestCase {
 			}
 		);
 
-		$this->assertSame( array( 'youtube' ), array_keys( Providers::all() ) );
+		$this->assertSame( array( 'youtube', 'vimeo', 'maps' ), array_keys( Providers::all() ) );
 		$this->assertNotNull( Providers::match( 'https://youtu.be/dQw4w9WgXcQ' ) );
 	}
 
