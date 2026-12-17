@@ -7,11 +7,12 @@
 
 namespace Performant\ClickToLoadEmbeds\Tests;
 
+use Performant\ClickToLoadEmbeds\ThumbnailSummary;
 use Performant\ClickToLoadEmbeds\Thumbnails;
 use WP_UnitTestCase;
 
 /**
- * Covers Thumbnails::summary(), with the meta written directly.
+ * Covers ThumbnailSummary::summary(), with the meta written directly.
  */
 class ThumbnailsSummaryTest extends WP_UnitTestCase {
 
@@ -51,7 +52,7 @@ class ThumbnailsSummaryTest extends WP_UnitTestCase {
 				'failed' => 1,
 				'causes' => array( 'timeout' => 1 ),
 			),
-			Thumbnails::summary()
+			ThumbnailSummary::summary()
 		);
 	}
 
@@ -75,7 +76,7 @@ class ThumbnailsSummaryTest extends WP_UnitTestCase {
 				'http_404'  => 1,
 				'too_large' => 1,
 			),
-			Thumbnails::summary()['causes']
+			ThumbnailSummary::summary()['causes']
 		);
 	}
 
@@ -86,7 +87,7 @@ class ThumbnailsSummaryTest extends WP_UnitTestCase {
 				'failed' => 0,
 				'causes' => array(),
 			),
-			Thumbnails::summary()
+			ThumbnailSummary::summary()
 		);
 	}
 
@@ -115,7 +116,7 @@ class ThumbnailsSummaryTest extends WP_UnitTestCase {
 		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery
 
-		$summary = Thumbnails::summary();
+		$summary = ThumbnailSummary::summary();
 
 		$this->assertSame( 1200, $summary['stored'] );
 		$this->assertSame( 0, $summary['failed'] );
