@@ -31,6 +31,9 @@ final class Plugin {
 		Render::register();
 		Thumbnails::register();
 		Backfill::register();
+		if ( is_admin() ) {
+			Admin\SettingsScreen::register();
+		}
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			Cli::register();
 		}
