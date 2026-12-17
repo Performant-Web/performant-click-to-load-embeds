@@ -62,7 +62,7 @@ Against **WP YouTube Lyte** (the best-liked click-to-load plugin; YouTube only):
 - **F5 Click.** The real embed replaces the placeholder and plays: `youtube-nocookie.com` for YouTube, `dnt=1` for Vimeo, the original address for Maps.
 - **F6 Existing content.** "Fetch missing thumbnails" on the settings screen and `wp performant-embeds thumbnails` go through published posts in batches (job runner). Without it, older embeds are still replaced, with neutral placeholders.
 - **F7 Settings** (Settings → Click-to-Load Embeds): each provider on or off, local thumbnails on or off, the line of text. To skip one embed: the class `perfembed-skip` on its block or iframe.
-- **F8 Status and support.** Thumbnails stored and failed (with the cause), and the Copy diagnostics block (CORE C8).
+- **F8 Status and support.** Thumbnails stored and failed (with the cause), and the Copy diagnostics block (CORE C8). The Status section of the settings screen counts each video once (stored if any post holds it, failed otherwise, by its latest cause) and gives each cause its fix and a Learn more link.
 
 **Pro (later, candidates):** consent-manager integration (load automatically once consent is given), custom placeholder designs, more providers (Spotify, SoundCloud, X, Instagram, TikTok, Facebook), per-page rules, network defaults on multisite.
 

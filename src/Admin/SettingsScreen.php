@@ -9,6 +9,7 @@ namespace Performant\ClickToLoadEmbeds\Admin;
 
 use Performant\ClickToLoadEmbeds\Backfill;
 use Performant\ClickToLoadEmbeds\Settings;
+use Performant\ClickToLoadEmbeds\Thumbnails;
 
 /**
  * The settings form (Settings API, options.php) and the "Fetch missing thumbnails" form (admin-post.php).
@@ -18,6 +19,9 @@ final class SettingsScreen {
 
 	public const SLUG   = 'performant-click-to-load-embeds';
 	public const ACTION = 'perfembed_backfill';
+
+	// The guide behind every "Learn more" link on the screen; the website publishes it before release.
+	public const GUIDE = 'https://performantweb.com/guides/click-to-load-embeds-thumbnails';
 
 	private const CAPABILITY = 'manage_options';
 
@@ -86,6 +90,7 @@ final class SettingsScreen {
 		echo '</tbody></table>';
 		submit_button();
 		echo '</form>';
+		self::status_section( $settings['thumbnails'] );
 		self::backfill_section( $settings['thumbnails'] );
 		echo '</div>';
 	}
@@ -163,6 +168,77 @@ final class SettingsScreen {
 			'' === $describedby ? '' : ' aria-describedby="' . esc_attr( $describedby ) . '"',
 			esc_html( $label )
 		);
+	}
+
+	/**
+	 * The Status section: thumbnails stored, and those that failed by cause, each with its fix (SPEC F8).
+	 *
+	 * @param bool $thumbnails Whether local thumbnails are on.
+	 */
+	private static function status_section( bool $thumbnails ): void {
+		echo '<h2>' . esc_html__( 'Status', 'performant-click-to-load-embeds' ) . '</h2>';
+		if ( ! $thumbnails ) {
+			echo '<p>' . esc_html__( 'Local thumbnails are off.', 'performant-click-to-load-embeds' ) . '</p>';
+			return;
+		}
+		$summary = Thumbnails::summary();
+		if ( 0 === $summary['stored'] + $summary['failed'] ) {
+			echo '<p>' . esc_html__( 'No thumbnails yet.', 'performant-click-to-load-embeds' ) . '</p>';
+			return;
+		}
+		// translators: %d: the number of thumbnails stored on the site.
+		echo '<p>' . esc_html( sprintf( __( 'Thumbnails stored: %d', 'performant-click-to-load-embeds' ), $summary['stored'] ) ) . '</p>';
+		if ( 0 === $summary['failed'] ) {
+			return;
+		}
+		// translators: %d: the number of thumbnails that could not be fetched.
+		echo '<p>' . esc_html( sprintf( __( 'Thumbnails that could not be fetched: %d', 'performant-click-to-load-embeds' ), $summary['failed'] ) ) . '</p>';
+		echo '<table class="widefat striped"><thead><tr>';
+		echo '<th scope="col">' . esc_html__( 'Cause', 'performant-click-to-load-embeds' ) . '</th>';
+		echo '<th scope="col">' . esc_html__( 'Thumbnails', 'performant-click-to-load-embeds' ) . '</th>';
+		echo '<th scope="col">' . esc_html__( 'Fix', 'performant-click-to-load-embeds' ) . '</th>';
+		echo '</tr></thead><tbody>';
+		foreach ( $summary['causes'] as $cause => $count ) {
+			list( $why, $fix ) = self::cause_words( (string) $cause );
+			printf(
+				'<tr><td>%1$s</td><td>%2$d</td><td>%3$s <a href="%4$s" aria-label="%5$s">%6$s</a></td></tr>',
+				esc_html( $why ),
+				(int) $count,
+				esc_html( $fix ),
+				esc_url( self::GUIDE ),
+				esc_attr__( 'Learn more: thumbnails that could not be fetched', 'performant-click-to-load-embeds' ),
+				esc_html__( 'Learn more', 'performant-click-to-load-embeds' )
+			);
+		}
+		echo '</tbody></table>';
+	}
+
+	/**
+	 * A failure cause in plain words, and its fix ('' when there is none).
+	 *
+	 * @param string $cause A cause recorded by Thumbnails.
+	 * @return array{0: string, 1: string}
+	 */
+	private static function cause_words( string $cause ): array {
+		$later   = __( 'Try Fetch missing thumbnails again later.', 'performant-click-to-load-embeds' );
+		$nothing = __( 'Nothing to do: the placeholder shows the title without a picture.', 'performant-click-to-load-embeds' );
+		$known   = array(
+			'http_404'     => array( __( "The provider says the video doesn't exist or isn't public.", 'performant-click-to-load-embeds' ), __( 'Make the video public, then click Fetch missing thumbnails.', 'performant-click-to-load-embeds' ) ),
+			'timeout'      => array( __( "The provider didn't answer within 5 seconds.", 'performant-click-to-load-embeds' ), $later ),
+			'too_large'    => array( __( 'The picture was larger than 1 MB.', 'performant-click-to-load-embeds' ), $nothing ),
+			'not_image'    => array( __( "The provider sent something that isn't a picture.", 'performant-click-to-load-embeds' ), $later ),
+			'host_refused' => array( __( "The picture's address wasn't on the provider's image host, so it wasn't fetched.", 'performant-click-to-load-embeds' ), $nothing ),
+			'write_failed' => array( __( "The picture couldn't be saved in wp-content/uploads/performant-embeds/.", 'performant-click-to-load-embeds' ), __( 'Make sure WordPress can write to the uploads folder, then click Fetch missing thumbnails.', 'performant-click-to-load-embeds' ) ),
+		);
+		if ( isset( $known[ $cause ] ) ) {
+			return $known[ $cause ];
+		}
+		if ( preg_match( '/^http_(\d+)$/', $cause, $code ) ) {
+			// translators: %s: an HTTP status code, e.g. 503.
+			return array( sprintf( __( 'The provider answered with HTTP %s.', 'performant-click-to-load-embeds' ), $code[1] ), $later );
+		}
+		// translators: %s: the cause as recorded, e.g. http_error.
+		return array( sprintf( __( 'Unknown cause: %s.', 'performant-click-to-load-embeds' ), $cause ), '' );
 	}
 
 	/**
