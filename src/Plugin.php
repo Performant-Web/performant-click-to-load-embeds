@@ -29,6 +29,7 @@ final class Plugin {
 		self::$booted = true;
 
 		Render::register();
+		Thumbnails::register();
 
 		/**
 		 * Fires once the plugin has booted.

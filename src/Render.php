@@ -83,10 +83,23 @@ final class Render {
 				'title'     => $entry['title'],
 				'width'     => $entry['width'],
 				'height'    => $entry['height'],
-				'thumbnail' => null,
+				'thumbnail' => self::thumbnail( $entry['match'] ),
 				'notice'    => Settings::notice( $provider->name() ),
 			)
 		);
+	}
+
+	/**
+	 * The stored thumbnail's URL for the post being shown, or null (thumbnails off, none stored, no post).
+	 *
+	 * @param array{provider: string, kind: string, id: string, start: int, list: ?string, hash: ?string, src: string} $embed From Providers.
+	 */
+	private static function thumbnail( array $embed ): ?string {
+		$post_id = get_the_ID();
+		if ( ! is_int( $post_id ) || $post_id <= 0 || ! Settings::thumbnails() ) {
+			return null;
+		}
+		return Thumbnails::url( $post_id, $embed['provider'], $embed['id'] );
 	}
 
 	/**
