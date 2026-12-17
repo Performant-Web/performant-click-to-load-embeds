@@ -1,0 +1,15 @@
+{
+	"_note": "The repo's About box, kept in code (factory#317): the description is the plugin's one-liner, identical in README.md, readme.txt and the website's plugin page (website#111). Applied to the repo settings by hand until the repo-meta workflow exists.",
+	"description": "Replaces YouTube, Vimeo and Maps embeds with lightweight placeholders. Nothing loads until a visitor clicks. Faster pages, no tracking.",
+	"homepage": "https://performantweb.com/plugins/click-to-load-embeds",
+	"topics": [
+		"wordpress",
+		"wordpress-plugin",
+		"youtube-embed",
+		"vimeo",
+		"google-maps",
+		"lazy-loading",
+		"privacy",
+		"performance"
+	]
+}
