@@ -9,10 +9,16 @@
 
 	const ALLOW = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
 
-	function load( figure, button ) {
+	// Only an https address goes into the iframe: never javascript:, data: or a relative URL.
+	function embedUrl( figure ) {
+		const src = figure.getAttribute( 'data-perfembed-src' ) || '';
+		return /^https:\/\/[^/\s]/i.test( src ) ? src : '';
+	}
+
+	function load( figure, button, src ) {
 		const iframe = document.createElement( 'iframe' );
 		iframe.className = 'perfembed__iframe';
-		iframe.src = figure.getAttribute( 'data-perfembed-src' );
+		iframe.src = src;
 		iframe.title = figure.getAttribute( 'data-perfembed-title' ) || '';
 		iframe.allow = ALLOW;
 		iframe.setAttribute( 'allowfullscreen', '' );
@@ -23,7 +29,8 @@
 
 	function upgrade( figure ) {
 		const link = figure.querySelector( '.perfembed__link' );
-		if ( ! link || ! figure.getAttribute( 'data-perfembed-src' ) ) {
+		const src = embedUrl( figure );
+		if ( ! link || ! src ) {
 			return;
 		}
 		// The button is complete before the link goes, so an error leaves the link in place.
@@ -37,7 +44,7 @@
 				''
 		);
 		button.addEventListener( 'click', function () {
-			load( figure, button );
+			load( figure, button, src );
 		} );
 		button.append( ...link.cloneNode( true ).childNodes );
 		link.replaceWith( button );

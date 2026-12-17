@@ -163,4 +163,29 @@ test.describe( 'Embeds: placeholders before a click', () => {
 		await expect( page.locator( 'button.perfembed__button' ) ).toHaveCount( 0 );
 		await context.close();
 	} );
+
+	test( 'a placeholder whose address is not https stays a link (the script never loads it)', async ( { browser, baseURL } ) => {
+		const site = new URL( baseURL ?? 'http://localhost' ).host;
+		const context = await browser.newContext( { storageState: { cookies: [], origins: [] } } );
+		await context.route( '**/*', async ( route ) => {
+			const target = new URL( route.request().url() );
+			if ( target.host !== site ) {
+				return route.abort( 'blockedbyclient' );
+			}
+			if ( route.request().resourceType() !== 'document' ) {
+				return route.continue();
+			}
+			const response = await route.fetch();
+			const body = ( await response.text() ).replace( /data-perfembed-src="https:\/\/player\.vimeo\.com[^"]*"/, 'data-perfembed-src="javascript:alert(1)"' );
+			return route.fulfill( { response, body } );
+		} );
+		const page = await context.newPage();
+		await page.goto( link, { waitUntil: 'load' } );
+
+		await expect( page.locator( 'figure.perfembed--youtube button.perfembed__button' ) ).toHaveCount( 1 );
+		await expect( page.locator( 'figure.perfembed--vimeo' ) ).toHaveAttribute( 'data-perfembed-src', 'javascript:alert(1)' );
+		await expect( page.locator( 'figure.perfembed--vimeo a.perfembed__link' ) ).toHaveCount( 1 );
+		await expect( page.locator( 'figure.perfembed--vimeo button' ) ).toHaveCount( 0 );
+		await context.close();
+	} );
 } );
