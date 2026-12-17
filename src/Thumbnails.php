@@ -52,11 +52,21 @@ final class Thumbnails {
 			return;
 		}
 		try {
-			self::store_for( (int) $post_id, $post->post_content );
+			self::store_for( (int) $post_id, $post->post_content, false );
 		} catch ( \Throwable $e ) {
 			// A thumbnail is never worth a failed save; the backfill can try again.
 			return;
 		}
+	}
+
+	/**
+	 * Fetches the post's missing thumbnails and retries its failed ones (the backfill, SPEC F6).
+	 *
+	 * @param WP_Post $post A published post.
+	 * @return array<string, array{file: string, status: string, cause: string, at: int}> The entries written, by provider:id.
+	 */
+	public static function backfill( WP_Post $post ): array {
+		return self::wanted( $post ) ? self::store_for( $post->ID, $post->post_content, true ) : array();
 	}
 
 	/**
@@ -97,21 +107,24 @@ final class Thumbnails {
 	 *
 	 * @param int    $post_id The post.
 	 * @param string $content Its stored content.
+	 * @param bool   $retry   Whether failed entries are fetched again (the backfill only, not every save).
+	 * @return array<string, array{file: string, status: string, cause: string, at: int}> The entries written.
 	 */
-	private static function store_for( int $post_id, string $content ): void {
+	private static function store_for( int $post_id, string $content, bool $retry ): array {
 		$meta    = get_post_meta( $post_id, self::META, true );
 		$meta    = is_array( $meta ) ? $meta : array();
-		$changed = false;
+		$written = array();
 		foreach ( self::videos( $content ) as $key => $match ) {
-			if ( isset( $meta[ $key ] ) ) {
-				continue; // Failed entries are retried by the backfill, not by later saves.
+			$status = is_array( $meta[ $key ] ?? null ) ? ( $meta[ $key ]['status'] ?? '' ) : null;
+			if ( null !== $status && ! ( $retry && 'failed' === $status ) ) {
+				continue;
 			}
-			$meta[ $key ] = self::store( $match );
-			$changed      = true;
+			$written[ $key ] = self::store( $match );
 		}
-		if ( $changed ) {
-			update_post_meta( $post_id, self::META, $meta );
+		if ( array() !== $written ) {
+			update_post_meta( $post_id, self::META, array_merge( $meta, $written ) );
 		}
+		return $written;
 	}
 
 	/**

@@ -30,6 +30,10 @@ final class Plugin {
 
 		Render::register();
 		Thumbnails::register();
+		Backfill::register();
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			Cli::register();
+		}
 
 		/**
 		 * Fires once the plugin has booted.
