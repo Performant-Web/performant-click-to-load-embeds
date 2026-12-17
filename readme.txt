@@ -49,3 +49,4 @@ Google's privacy policy: https://policies.google.com/privacy
 * In development.
 * Recognises YouTube videos, Shorts and playlists, keeping the start time (the provider registry; nothing is replaced on the page yet).
 * Recognises Vimeo videos (public, channel and unlisted, keeping the start time) and Google Maps embeds.
+* Finds YouTube, Vimeo and Google Maps iframes in HTML (also `data-src` from lazy-load plugins), skipping any marked `perfembed-skip` on the iframe or its block, and leaving iframes it doesn't recognise untouched.
