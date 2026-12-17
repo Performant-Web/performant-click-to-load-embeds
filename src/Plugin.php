@@ -33,6 +33,7 @@ final class Plugin {
 		Backfill::register();
 		if ( is_admin() ) {
 			Admin\SettingsScreen::register();
+			add_filter( 'debug_information', array( Diagnostics::class, 'site_health' ) );
 		}
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			Cli::register();

@@ -13,6 +13,12 @@ Replaces YouTube, Vimeo and Maps embeds with lightweight placeholders. Nothing l
 
 Performant Click-to-Load Embeds is in development and not yet released.
 
+== Frequently Asked Questions ==
+
+= How do I get help? =
+
+Open Settings → Click-to-Load Embeds and scroll to Support. Click "Copy diagnostics" (or select the text in the box) and paste it in your support request. You'll find the same details in Tools → Site Health → Info, under Performant Click-to-Load Embeds. The block holds versions and settings, nothing personal, and the plugin never sends it anywhere: only you do, by pasting it.
+
 == External services ==
 
 This plugin works with embeds from YouTube, a service run by Google. Nothing is sent to YouTube for this plugin unless one of the following happens:
@@ -57,3 +63,4 @@ Google's privacy policy: https://policies.google.com/privacy
 * Older posts: `wp performant-embeds thumbnails` goes through your published posts, 20 posts or 20 seconds at a time, fetching the thumbnails that are missing and trying again the ones that failed, then prints how many it fetched and why any failed (`--format=json` for the full state). The same job runs in the background with WP-Cron.
 * Settings → Click-to-Load Embeds: turn YouTube, Vimeo or Google Maps on or off, turn local thumbnails on or off, and change the line of text under the placeholder (`%s` is the provider's name). "Fetch missing thumbnails" starts the job for older posts; reload the screen to see its progress, or cancel it.
 * Settings → Click-to-Load Embeds now has a Status section: how many video thumbnails are stored on your site and how many could not be fetched, grouped by cause, each with what to do about it and a Learn more link. A video used in several posts counts once.
+* Settings → Click-to-Load Embeds now has a Support section with a Copy diagnostics block: versions, the settings switches, WP-Cron, the thumbnail job and the thumbnail counts, nothing personal, to paste in a support request. The plugin's settings and thumbnail status also appear in Tools → Site Health → Info.

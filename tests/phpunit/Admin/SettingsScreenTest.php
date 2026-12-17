@@ -274,4 +274,22 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'No thumbnails yet.', $html );
 		$this->assertStringNotContainsString( 'Thumbnails stored', $html );
 	}
+
+	public function test_the_support_section_has_the_labelled_textarea_and_the_hidden_button(): void {
+		$html = $this->screen();
+
+		$this->assertStringContainsString( '<h2>Support</h2>', $html );
+		$this->assertStringContainsString( '<label for="perfembed-diagnostics">', $html );
+		$this->assertMatchesRegularExpression( '/<textarea id="perfembed-diagnostics"[^>]* rows="12" readonly>Plugin: Performant Click-to-Load Embeds /', $html );
+		$this->assertMatchesRegularExpression( '/<p aria-live="polite"><button type="button"[^>]*id="perfembed-copy-diagnostics"[^>]* hidden>Copy diagnostics<\/button>/', $html );
+	}
+
+	public function test_the_copy_script_is_enqueued_on_our_screen_only(): void {
+		SettingsScreen::enqueue( 'index.php' );
+		$this->assertFalse( wp_script_is( 'perfembed-diagnostics', 'enqueued' ) );
+
+		SettingsScreen::enqueue( 'settings_page_' . SettingsScreen::SLUG );
+		$this->assertTrue( wp_script_is( 'perfembed-diagnostics', 'enqueued' ) );
+		wp_dequeue_script( 'perfembed-diagnostics' );
+	}
 }
