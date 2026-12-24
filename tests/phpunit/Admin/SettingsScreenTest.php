@@ -196,6 +196,15 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_a_connection_failure_is_explained_and_not_called_unknown(): void {
+		update_post_meta( self::factory()->post->create(), Thumbnails::META, array( 'youtube:a' => self::failed( 'http_error' ) ) );
+
+		$html = $this->screen();
+
+		$this->assertStringNotContainsString( 'Unknown cause', $html );
+		$this->assertStringContainsString( 'Your site couldn&#039;t reach the provider.', $html );
+	}
+
 	public function test_the_status_section_shows_the_counts_and_each_cause_with_its_fix(): void {
 		$causes = array( 'http_404', 'http_503', 'timeout', 'too_large', 'not_image', 'host_refused', 'write_failed', 'weird' );
 		$meta   = array(
