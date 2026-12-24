@@ -58,7 +58,7 @@ class GoogleMapsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The click and the no-JavaScript link both use the address as it was.
+	 * The click uses the address as it was (https), and the no-JavaScript link as it was.
 	 *
 	 * @dataProvider embed_urls
 	 *
@@ -68,8 +68,19 @@ class GoogleMapsTest extends WP_UnitTestCase {
 		$maps  = new GoogleMaps();
 		$match = $this->match( $url );
 
-		$this->assertSame( $url, $maps->embed_url( $match ) );
+		$this->assertSame( 0 === strpos( $url, '//' ) ? 'https:' . $url : $url, $maps->embed_url( $match ) );
 		$this->assertSame( $url, $maps->page_url( $match ) );
+	}
+
+	/**
+	 * The click script only loads https addresses, so a protocol-relative or http address is loaded over https
+	 * (found in the pre-release read: such a map never loaded on click).
+	 */
+	public function test_embed_url_is_always_https() {
+		$maps = new GoogleMaps();
+
+		$this->assertSame( 'https://www.google.com/maps/embed?pb=!1m18', $maps->embed_url( $this->match( '//www.google.com/maps/embed?pb=!1m18' ) ) );
+		$this->assertSame( 'https://www.google.com/maps/embed?pb=!1m18', $maps->embed_url( $this->match( 'http://www.google.com/maps/embed?pb=!1m18' ) ) );
 	}
 
 	/**
