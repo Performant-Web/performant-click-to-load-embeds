@@ -46,9 +46,30 @@ Nothing else needed a fix or an issue.
 - **Uninstall:** per site, in pages of 100; does not follow a link out of the uploads folder (`LifecycleTest`, `UninstallTest`).
 - **Multisite:** `UninstallTest::test_uninstall_runs_on_every_site_and_each_sites_keep_data_decides_for_it`; CI runs PHPUnit single and multisite. Settings and thumbnails are per site.
 
+## Used by hand
+
+2026-12-24, Chrome on the dev site (no network beyond localhost), one post with a bare YouTube link, a Vimeo iframe and a Google Maps iframe, then the settings screen. Screenshots were taken and looked at, at 1280 px and 390 px.
+
+| Flow | 1280 px | 390 px |
+| --- | --- | --- |
+| Post with embeds, before a click | Vimeo and Maps show grey boxes with the title, a play button and "Loads content from … Privacy policy". No request to any provider in the network list. Looks right. | Same, boxes fill the column, no sideways scroll (page width 390). |
+| Click Vimeo | The iframe (`dnt=1&autoplay=1`) replaced the box at the same size (640 x 360) and took focus. | Not clicked separately. |
+| Click Maps | Not repeated at this width. | The iframe took the box's place at 342 x 256, nothing below it moved. It showed Chrome's "can't connect" face, as the sandbox has no network. |
+| Settings screen | All sections readable and nothing cut off. | One column, readable; the diagnostics box scrolls inside itself. |
+| Deactivate | The page shows the original Vimeo and Maps iframes again. | Not repeated. |
+| Uninstall | Not done (see below). | Not done. |
+
+What was seen that needed a change:
+
+- **Fixed:** with thumbnails failing for a connection reason, the Status table said "Unknown cause: http_error." although the plugin itself records that cause. It now says "Your site couldn't reach the provider." with the "try again later" fix. Test: `SettingsScreenTest::test_a_connection_failure_is_explained_and_not_called_unknown` (failed first).
+- **Odd, not a defect:** the first Maps click in the tool, made right after the Vimeo click, did not load the map. A second try with a script click loaded it at once. The tool's element ids were from before the Vimeo swap, so this is most likely the tool and not the plugin; not reproduced.
+- **Not seen as a placeholder:** the bare YouTube link stayed text, because WordPress turns it into an embed only after a request to YouTube, which the sandbox refuses. Placeholders have no picture for the same reason.
+- Nothing moved while loading and nothing felt slow.
+
 ## Not checked
 
-- The by-hand walk through on the dev site (activate, each flow, deactivate, uninstall) was not done in this run: it is covered by the Playwright specs named above (`smoke.spec.ts`, `embeds.spec.ts`, `settings.spec.ts`, `org/lifecycle.spec.ts`), which were not re-read for what they miss. Nothing "confusing, slow or moving while loading" was observed because nothing was observed by hand.
+- Uninstall by hand: deleting the plugin here would delete the repository's plugin folder. `uninstall.php` is covered by `UninstallTest` and `org/lifecycle.spec.ts`.
+- A click on YouTube, a click on Vimeo at 390 px and the 1280 px Maps click were not each done by hand; the 1280 px Vimeo and 390 px Maps clicks stand in for them.
 - Real YouTube, Vimeo and Google responses: tests stub them (`pre_http_request`) and the sandbox has no network.
 - Embed Optimizer, LiteSpeed Cache and Elementor compatibility are as far as `compat.spec.ts` goes; Elementor's own widgets are out of scope (SPEC §6).
 - The Providers' URL patterns were read, not fuzzed.

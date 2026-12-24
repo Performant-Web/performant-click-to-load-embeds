@@ -77,6 +77,7 @@ final class Diagnostics {
 		$known   = array(
 			'http_404'     => array( __( "The provider says the video doesn't exist or isn't public.", 'performant-click-to-load-embeds' ), __( 'Make the video public, then click Fetch missing thumbnails.', 'performant-click-to-load-embeds' ) ),
 			'timeout'      => array( __( "The provider didn't answer within 5 seconds.", 'performant-click-to-load-embeds' ), $later ),
+			'http_error'   => array( __( "Your site couldn't reach the provider.", 'performant-click-to-load-embeds' ), $later ),
 			'too_large'    => array( __( 'The picture was larger than 1 MB.', 'performant-click-to-load-embeds' ), $nothing ),
 			'not_image'    => array( __( "The provider sent something that isn't a picture.", 'performant-click-to-load-embeds' ), $later ),
 			'host_refused' => array( __( "The picture's address wasn't on the provider's image host, so it wasn't fetched.", 'performant-click-to-load-embeds' ), $nothing ),
