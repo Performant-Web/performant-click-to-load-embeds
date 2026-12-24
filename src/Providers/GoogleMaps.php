@@ -65,12 +65,13 @@ final class GoogleMaps implements Provider {
 	}
 
 	/**
-	 * The original address: it already is the embed, and has nothing to make more private.
+	 * The original address over https: it already is the embed, and has nothing to make more private.
+	 * The click script loads only https addresses, so a protocol-relative or http one is upgraded.
 	 *
 	 * @param array{provider: string, kind: string, id: string, start: int, list: ?string, hash: ?string, src: string} $embed From match().
 	 */
 	public function embed_url( array $embed ): string {
-		return $embed['src'];
+		return (string) preg_replace( '#^(?:https?:)?//#i', 'https://', $embed['src'] );
 	}
 
 	/**
