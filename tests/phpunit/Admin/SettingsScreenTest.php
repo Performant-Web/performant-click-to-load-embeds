@@ -235,6 +235,8 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		}
 		$this->assertSame( 8, substr_count( $html, 'href="' . SettingsScreen::GUIDE . '"' ) );
 		$this->assertStringContainsString( 'aria-label="Learn more: thumbnails that could not be fetched"', $html );
+		// Told apart from the text by more than its colour (axe link-in-text-block, tests/e2e/a11y.spec.ts).
+		$this->assertStringContainsString( 'style="text-decoration: underline"', $html );
 		$this->assertLessThan( strpos( $html, '<h2>Fetch missing thumbnails</h2>' ), strpos( $html, '<h2>Status</h2>' ) );
 	}
 

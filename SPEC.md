@@ -57,7 +57,7 @@ Against **WP YouTube Lyte** (the best-liked click-to-load plugin; YouTube only):
 **Free (v0.1):**
 - **F1 Providers.** YouTube (videos, Shorts, playlists, start time kept), Vimeo, and Google Maps embed iframes.
 - **F2 Where.** Embed blocks, links WordPress auto-embeds (oEmbed) in block and classic content, and provider iframes written in post content, the Custom HTML block and text widgets: everything that passes through `render_block`, `embed_oembed_html` or `the_content`.
-- **F3 Placeholder.** A local thumbnail, the title, a play button, and one line of text under it ("Loads content from YouTube." with a link to the provider's privacy policy; the text is editable). For maps: a neutral panel with a "Load map" button.
+- **F3 Placeholder.** A local thumbnail, the title, a play button, and one line of text under it ("Loads content from YouTube." with a link to the provider's privacy policy; the text is editable). For maps: a neutral panel with a "Load map" button, whose visible text is its name.
 - **F4 Local thumbnails.** When a post is saved, each new video's thumbnail is fetched once on the server and stored in `uploads/performant-embeds/`, so the page shows a picture without the browser contacting the provider (Decision 1). A failed fetch never blocks the save; the placeholder is then neutral, with the title.
 - **F5 Click.** The real embed replaces the placeholder and plays: `youtube-nocookie.com` for YouTube, `dnt=1` for Vimeo, the original address for Maps.
 - **F6 Existing content.** "Fetch missing thumbnails" on the settings screen and `wp performant-embeds thumbnails` go through published posts in batches (job runner). Without it, older embeds are still replaced, with neutral placeholders.

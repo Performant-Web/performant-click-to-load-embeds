@@ -126,13 +126,13 @@ test.describe( 'Accessibility (axe, WCAG 2.1 A and AA)', () => {
 			expect( scheme === 'dark' ? luminance < 0.2 : luminance > 0.5, `the page background is ${ scheme } (luminance ${ luminance })` ).toBe( true );
 			expect( await violations( page, '.perfembed' ), 'violations on the placeholders' ).toEqual( [] );
 
-			// Each click replaces its button with the player, so the first one left is always the next.
-			const buttons = page.locator( 'figure.perfembed button.perfembed__button' );
-			for ( let left = await buttons.count(); left > 0; left-- ) {
-				await buttons.first().click();
-				await expect( buttons ).toHaveCount( left - 1 );
+			for ( const provider of [ 'youtube', 'vimeo', 'maps' ] ) {
+				const figure = page.locator( `figure.perfembed--${ provider }` );
+				// The keyboard, not the mouse: a loaded player takes focus and may scroll the page under the pointer.
+				await figure.locator( 'button.perfembed__button' ).focus();
+				await page.keyboard.press( 'Enter' );
+				await expect( figure.locator( 'iframe' ) ).toHaveCount( 1 );
 			}
-			await expect( page.locator( 'figure.perfembed iframe' ) ).toHaveCount( 3 );
 			expect( await violations( page, '.perfembed' ), 'violations on the loaded players' ).toEqual( [] );
 			await context.close();
 		} );

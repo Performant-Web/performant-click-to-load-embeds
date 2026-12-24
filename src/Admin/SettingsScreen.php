@@ -227,10 +227,11 @@ final class SettingsScreen {
 		echo '<th scope="col">' . esc_html__( 'Thumbnails', 'performant-click-to-load-embeds' ) . '</th>';
 		echo '<th scope="col">' . esc_html__( 'Fix', 'performant-click-to-load-embeds' ) . '</th>';
 		echo '</tr></thead><tbody>';
+		// Underlined: in a striped row the link's colour alone doesn't set it apart from the text (WCAG 1.4.1).
 		foreach ( $summary['causes'] as $cause => $count ) {
 			list( $why, $fix ) = Diagnostics::cause_words( (string) $cause );
 			printf(
-				'<tr><td>%1$s</td><td>%2$d</td><td>%3$s <a href="%4$s" aria-label="%5$s">%6$s</a></td></tr>',
+				'<tr><td>%1$s</td><td>%2$d</td><td>%3$s <a href="%4$s" aria-label="%5$s" style="text-decoration: underline">%6$s</a></td></tr>',
 				esc_html( $why ),
 				(int) $count,
 				esc_html( $fix ),

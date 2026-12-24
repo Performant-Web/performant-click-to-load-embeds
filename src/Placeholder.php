@@ -55,7 +55,8 @@ final class Placeholder {
 			esc_url( $provider->page_url( $embed ) ),
 			esc_attr( $label ),
 			$image,
-			esc_html( $title ),
+			// A map shows its button's name, so the visible text is part of the accessible name (WCAG 2.5.3).
+			esc_html( $is_map ? $label : $title ),
 			self::notice( $provider, $args['notice'] ?? '' )
 		);
 	}

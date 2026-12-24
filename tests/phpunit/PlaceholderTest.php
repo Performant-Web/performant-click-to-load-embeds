@@ -94,7 +94,9 @@ class PlaceholderTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-perfembed-label="Load map"', $html );
 		$this->assertStringContainsString( 'href="' . esc_url( self::MAP ) . '"', $html );
 		$this->assertStringContainsString( 'data-perfembed-src="' . esc_url( self::MAP ) . '"', $html );
-		$this->assertStringContainsString( '>Google Maps</span>', $html );
+		// The visible text is part of the accessible name (axe label-content-name-mismatch, tests/e2e/a11y.spec.ts).
+		$this->assertStringContainsString( '<span class="perfembed__title">Load map</span>', $html );
+		$this->assertStringContainsString( 'data-perfembed-title="Google Maps"', $html );
 		$this->assertStringContainsString( 'style="aspect-ratio: 4 / 3"', $html );
 	}
 
