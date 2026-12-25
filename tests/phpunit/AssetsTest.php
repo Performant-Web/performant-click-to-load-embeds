@@ -94,6 +94,10 @@ class AssetsTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'url(', Assets::css() );
 	}
 
+	public function test_the_inline_style_reads_the_maximum_width_property() {
+		$this->assertStringContainsString( 'max-width:var(--perfembed-max)', Assets::css() );
+	}
+
 	public function test_a_long_title_is_kept_to_two_lines(): void {
 		$this->assertStringContainsString( '.perfembed__title{top:0;max-height:2lh;overflow:hidden}', Assets::css() );
 	}

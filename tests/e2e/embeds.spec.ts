@@ -188,4 +188,33 @@ test.describe( 'Embeds: placeholders before a click', () => {
 		await expect( page.locator( 'figure.perfembed--vimeo button' ) ).toHaveCount( 0 );
 		await context.close();
 	} );
+
+	test( 'with a maximum width of 400, the placeholder and the loaded iframe share one box (F9, Must never 5)', async ( { browser, baseURL, requestUtils } ) => {
+		const site = new URL( baseURL ?? 'http://localhost' ).host;
+		const html = '<!-- wp:html --><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="640" height="360" title="Sized"></iframe><!-- /wp:html -->';
+		const post = await requestUtils.createPost( { title: 'Sized embed', content: html, status: 'publish' } );
+		testsCli( `wp option update perfembed_settings '{"max_width":400}' --format=json --allow-root` );
+		try {
+			const { context, page, requested } = await visit( browser, post.link, site );
+			await page.setViewportSize( { width: 1280, height: 800 } );
+			const figure = page.locator( 'figure.perfembed' );
+			await expect( figure ).toHaveAttribute( 'style', /--perfembed-max:400px/ );
+			const before = await figure.boundingBox();
+			expect( before ).not.toBeNull();
+			expect( before!.width ).toBeLessThanOrEqual( 400 );
+			expect( Math.abs( before!.height - ( before!.width * 360 ) / 640 ) ).toBeLessThanOrEqual( 1 );
+
+			await figure.locator( 'button.perfembed__button' ).click();
+			const iframe = figure.locator( 'iframe' );
+			await expect( iframe ).toHaveCount( 1 );
+			const after = await iframe.boundingBox();
+			expect( Math.abs( after!.width - before!.width ) ).toBeLessThanOrEqual( 1 );
+			expect( Math.abs( after!.height - before!.height ) ).toBeLessThanOrEqual( 1 );
+			expect( toProviderHosts( requested.slice( 0, requested.length ) ).filter( ( url ) => ! url.includes( 'embed/dQw4w9WgXcQ' ) ) ).toEqual( [] );
+			await context.close();
+		} finally {
+			testsCli( 'wp option delete perfembed_settings --allow-root' );
+			await requestUtils.rest( { method: 'DELETE', path: `/wp/v2/posts/${ post.id }`, params: { force: true } } );
+		}
+	} );
 } );
