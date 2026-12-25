@@ -45,11 +45,11 @@ final class Placeholder {
 		}
 
 		return sprintf(
-			'<figure class="%1$s" style="aspect-ratio: %2$s" data-perfembed-src="%3$s" data-perfembed-title="%4$s" data-perfembed-label="%6$s">'
+			'<figure class="%1$s" style="%2$s" data-perfembed-src="%3$s" data-perfembed-title="%4$s" data-perfembed-label="%6$s">'
 				. '<a class="perfembed__link" href="%5$s" aria-label="%6$s">%7$s<span class="perfembed__play" aria-hidden="true"></span><span class="perfembed__title">%8$s</span></a>'
 				. '%9$s</figure>',
 			esc_attr( $classes ),
-			esc_attr( self::ratio( $embed, $args['width'] ?? null, $args['height'] ?? null ) ),
+			esc_attr( self::style( $embed, $args['width'] ?? null, $args['height'] ?? null ) ),
 			esc_url( $provider->embed_url( $embed ) ),
 			esc_attr( $title ),
 			esc_url( $provider->page_url( $embed ) ),
@@ -81,6 +81,19 @@ final class Placeholder {
 	}
 
 	/**
+	 * The figure's inline style: the aspect ratio, then the maximum-width property when one is set (SPEC F9).
+	 *
+	 * @param array{provider: string, kind: string, id: string, start: int, list: ?string, hash: ?string, src: string} $embed  From the provider's match().
+	 * @param ?int                                                                                                     $width  The iframe's width.
+	 * @param ?int                                                                                                     $height The iframe's height.
+	 */
+	private static function style( array $embed, ?int $width, ?int $height ): string {
+		$style = 'aspect-ratio: ' . self::ratio( $embed, $width, $height );
+		$max   = Sizing::style( $width );
+		return '' === $max ? $style : $style . '; ' . $max;
+	}
+
+	/**
 	 * The CSS aspect ratio: the iframe's own when both sides are set, else the provider's usual shape (Must never 5).
 	 *
 	 * @param array{provider: string, kind: string, id: string, start: int, list: ?string, hash: ?string, src: string} $embed  From the provider's match().
@@ -94,7 +107,7 @@ final class Placeholder {
 		if ( 'map' === $embed['kind'] ) {
 			return '4 / 3';
 		}
-		return self::is_short( $embed ) ? '9 / 16' : '16 / 9';
+		return self::is_short( $embed ) ? '9 / 16' : Sizing::fallback_ratio();
 	}
 
 	/**

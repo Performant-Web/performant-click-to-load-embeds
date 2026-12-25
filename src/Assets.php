@@ -17,11 +17,13 @@ final class Assets {
 
 	public const HANDLE = 'perfembed';
 
+	// The maximum-width rule matches the style attribute so it outranks a theme's constrained-layout max-width only when a maximum is set.
 	// A neutral panel that reads in light and dark themes: currentColor and translucent overlays, no image or font.
 	private const CSS = '.perfembed{position:relative;overflow:hidden;margin-inline:0;background:#8882}'
+		. '.perfembed[style*=-max]{max-width:var(--perfembed-max)}'
 		. '.perfembed>*,.perfembed a>*,.perfembed__play:after{position:absolute;border:0}'
 		. '.perfembed>:is(a,button,iframe),.perfembed img{inset:0;width:100%;height:100%;margin:0;padding:0;object-fit:cover}'
-		. '.perfembed>:is(a,button){display:block;background:0 0;color:inherit;font:inherit;cursor:pointer}'
+		. '.perfembed>:is(a,button){background:0 0;color:inherit;font:inherit;cursor:pointer}'
 		. '.perfembed :focus-visible{outline:3px solid;outline-offset:-3px}'
 		. '.perfembed>iframe{z-index:1}'
 		. '.perfembed__play{inset:0;margin:auto;width:68px;height:48px;border-radius:12px;background:#000b}'

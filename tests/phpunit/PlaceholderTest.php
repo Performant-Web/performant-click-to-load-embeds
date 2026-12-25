@@ -12,6 +12,7 @@ use Performant\ClickToLoadEmbeds\Providers\GoogleMaps;
 use Performant\ClickToLoadEmbeds\Providers\Provider;
 use Performant\ClickToLoadEmbeds\Providers\Vimeo;
 use Performant\ClickToLoadEmbeds\Providers\YouTube;
+use Performant\ClickToLoadEmbeds\Settings;
 use WP_UnitTestCase;
 
 /**
@@ -19,9 +20,17 @@ use WP_UnitTestCase;
  */
 class PlaceholderTest extends WP_UnitTestCase {
 
-	private const THUMB  = 'http://example.org/wp-content/uploads/performant-embeds/dQw4w9WgXcQ.jpg';
-	private const NOTICE = 'Loads content from YouTube.';
-	private const MAP    = 'https://www.google.com/maps/embed?pb=!1m18!1m12';
+	private const THUMB       = 'http://example.org/wp-content/uploads/performant-embeds/dQw4w9WgXcQ.jpg';
+	private const NOTICE      = 'Loads content from YouTube.';
+	private const SIZE_WIDE   = array(
+		'width'  => 640,
+		'height' => 360,
+	);
+	private const SIZE_NARROW = array(
+		'width'  => 300,
+		'height' => 169,
+	);
+	private const MAP         = 'https://www.google.com/maps/embed?pb=!1m18!1m12';
 
 	/**
 	 * The placeholder for a URL, with the given arguments over the defaults.
@@ -159,5 +168,34 @@ class PlaceholderTest extends WP_UnitTestCase {
 		foreach ( $sources[2] as $source ) {
 			$this->assertDoesNotMatchRegularExpression( '#(youtube\.com|youtube-nocookie\.com|ytimg\.com|vimeo\.com|vimeocdn\.com|google\.com)#i', $source );
 		}
+	}
+
+	public function test_with_no_maximum_the_style_is_only_the_ratio() {
+		delete_option( Settings::OPTION );
+		$html = $this->html( new YouTube(), 'https://www.youtube.com/embed/dQw4w9WgXcQ', self::SIZE_WIDE );
+		$this->assertStringContainsString( 'style="aspect-ratio: 640 / 360"', $html );
+	}
+
+	public function test_a_maximum_adds_the_property_and_only_narrows() {
+		update_option( Settings::OPTION, array( 'max_width' => 400 ) );
+		$wide   = $this->html( new YouTube(), 'https://www.youtube.com/embed/dQw4w9WgXcQ', self::SIZE_WIDE );
+		$narrow = $this->html( new YouTube(), 'https://www.youtube.com/embed/dQw4w9WgXcQ', self::SIZE_NARROW );
+		delete_option( Settings::OPTION );
+		$this->assertStringContainsString( 'style="aspect-ratio: 640 / 360; --perfembed-max:400px"', $wide );
+		$this->assertStringContainsString( '--perfembed-max:300px', $narrow );
+	}
+
+	public function test_the_chosen_shape_applies_to_size_less_videos_only() {
+		$video = 'https://www.youtube.com/embed/dQw4w9WgXcQ';
+		$short = 'https://www.youtube.com/shorts/dQw4w9WgXcQ';
+		$this->assertStringContainsString( 'aspect-ratio: 16 / 9', $this->html( new YouTube(), $video ) );
+		update_option( Settings::OPTION, array( 'fallback_ratio' => '4:3' ) );
+		$v = $this->html( new YouTube(), $video );
+		$m = $this->html( new GoogleMaps(), self::MAP );
+		$s = $this->html( new YouTube(), $short );
+		delete_option( Settings::OPTION );
+		$this->assertStringContainsString( 'aspect-ratio: 4 / 3', $v );
+		$this->assertStringContainsString( 'aspect-ratio: 4 / 3', $m );
+		$this->assertStringContainsString( 'aspect-ratio: 9 / 16', $s );
 	}
 }
