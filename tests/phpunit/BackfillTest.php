@@ -190,6 +190,108 @@ class BackfillTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'http_404' => 2 ), $state['causes'] );
 	}
 
+	public function test_a_refresh_keeps_the_stored_picture_when_the_fetch_fails() {
+		update_option( Settings::OPTION, array( 'thumb_quality' => 'hd' ) );
+		$ids        = $this->posts( 1 );
+		$file       = $this->store_old( $ids[0] );
+		$this->code = 404;
+
+		Backfill::start( true );
+		Backfill::batch();
+
+		$state = Backfill::status();
+		$this->assertSame( 'old', (string) file_get_contents( $file ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$this->assertSame( 'ok', get_post_meta( $ids[0], Thumbnails::META, true )[ 'youtube:' . self::video( $ids[0] ) ]['status'] );
+		$this->assertSame( 1, $state['kept'] );
+		$this->assertSame( 0, $state['failed'] );
+		$this->assertSame( 1, $state['videos'] );
+	}
+
+	public function test_a_refresh_replaces_the_stored_picture_when_the_fetch_works() {
+		update_option( Settings::OPTION, array( 'thumb_quality' => 'hd' ) );
+		$ids  = $this->posts( 1 );
+		$file = $this->store_old( $ids[0] );
+
+		Backfill::start( true );
+		Backfill::batch();
+
+		$this->assertSame( self::jpeg(), (string) file_get_contents( $file ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$this->assertSame( 1, Backfill::status()['fetched'] );
+		$this->assertSame( 0, Backfill::status()['kept'] );
+	}
+
+	public function test_a_refresh_of_a_video_with_no_stored_picture_is_failed() {
+		$this->posts( 1 );
+		$this->code = 404;
+
+		Backfill::start( true );
+		Backfill::batch();
+
+		$this->assertSame( 1, Backfill::status()['failed'] );
+		$this->assertSame( 0, Backfill::status()['kept'] );
+	}
+
+	public function test_a_refresh_fetches_a_video_held_by_two_posts_once() {
+		$ids = $this->posts( 2 );
+		wp_update_post(
+			array(
+				'ID'           => $ids[1],
+				'post_content' => 'https://www.youtube.com/watch?v=' . self::video( $ids[0] ),
+			)
+		);
+		$this->store_old( $ids[0] );
+		$this->requests = array(); // Saving the second post fetched its picture.
+
+		Backfill::start( true );
+		Backfill::batch();
+
+		$this->assertSame( array( self::image( $ids[0] ) ), $this->requests );
+		$this->assertSame( 2, Backfill::status()['videos'] );
+	}
+
+	public function test_a_refresh_takes_batches_of_20_posts() {
+		$this->posts( 21 );
+
+		Backfill::start( true );
+		Backfill::batch();
+		$this->assertSame( 20, Backfill::status()['done'] );
+		Backfill::batch();
+		$this->assertSame( 'done', Backfill::status()['status'] );
+		$this->assertSame( 21, Backfill::status()['done'] );
+	}
+
+	public function test_an_older_state_reads_the_new_keys_as_defaults() {
+		update_option(
+			Backfill::OPTION,
+			array(
+				'status' => 'done',
+				'done'   => 3,
+			)
+		);
+
+		$state = Backfill::status();
+
+		$this->assertFalse( $state['refresh'] );
+		$this->assertSame( 0, $state['videos'] );
+		$this->assertSame( 0, $state['kept'] );
+	}
+
+	/**
+	 * Stores a different picture for a post's video, dated long ago so the refresh does not take it for this run's.
+	 *
+	 * @param int $post_id The post.
+	 * @return string The file.
+	 */
+	private function store_old( int $post_id ): string {
+		$dir = wp_upload_dir()['basedir'] . '/performant-embeds/youtube';
+		wp_mkdir_p( $dir );
+		$file = $dir . '/' . self::video( $post_id ) . '.jpg';
+		file_put_contents( $file, 'old' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		touch( $file, 1000 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch
+		update_post_meta( $post_id, Thumbnails::META, array( 'youtube:' . self::video( $post_id ) => self::meta( 'ok' ) ) );
+		return $file;
+	}
+
 	/**
 	 * Creates posts with one YouTube video each, with thumbnails off so saving fetches nothing.
 	 *

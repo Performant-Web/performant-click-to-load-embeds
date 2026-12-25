@@ -60,6 +60,7 @@ Google's privacy policy: https://policies.google.com/privacy
 = 0.2.0 =
 * In development.
 * The settings gain a maximum width for placeholders (200 to 2000 pixels, or none), a shape for videos that state no size (16:9 or 4:3), the thumbnail quality and a page-builders switch. The screen shows the maximum width and the shape, and refuses a width outside 200 to 2000 (the last good one stays). The thumbnail quality and page-builders switch have no fields yet; a settings array saved by 0.1 reads them as their defaults, so nothing changes on your pages.
+* `wp performant-embeds thumbnails --refresh` fetches every video's thumbnail again at the current quality. A picture that can't be fetched again stays as it was, and a video embedded in several posts is fetched once.
 
 = 0.1.0 =
 * In development.

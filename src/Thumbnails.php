@@ -62,11 +62,15 @@ final class Thumbnails {
 	/**
 	 * Fetches the post's missing thumbnails and retries its failed ones (the backfill, SPEC F6).
 	 *
-	 * @param WP_Post $post A published post.
-	 * @return array<string, array{file: string, status: string, cause: string, at: int}> The entries written, by provider:id.
+	 * With $refresh every video is fetched again, and a stored picture survives a failed fetch (SPEC F10).
+	 *
+	 * @param WP_Post $post    A published post.
+	 * @param bool    $refresh Whether to fetch every video again.
+	 * @param int     $since   The run's start: in a refresh, a file modified at or after it is reused.
+	 * @return array<string, array{file: string, status: string, cause: string, at: int, kept?: bool}> The entries written, by provider:id; kept is set when a failed fetch left the stored picture.
 	 */
-	public static function backfill( WP_Post $post ): array {
-		return self::wanted( $post ) ? self::store_for( $post->ID, $post->post_content, true ) : array();
+	public static function backfill( WP_Post $post, bool $refresh = false, int $since = 0 ): array {
+		return self::wanted( $post ) ? self::store_for( $post->ID, $post->post_content, true, $refresh ? max( 1, $since ) : null ) : array();
 	}
 
 	/**
@@ -108,21 +112,29 @@ final class Thumbnails {
 	 * @param int    $post_id The post.
 	 * @param string $content Its stored content.
 	 * @param bool   $retry   Whether failed entries are fetched again (the backfill only, not every save).
-	 * @return array<string, array{file: string, status: string, cause: string, at: int}> The entries written.
+	 * @param ?int   $since   Null normally; in a refresh the run's start, and every video is fetched again.
+	 * @return array<string, array{file: string, status: string, cause: string, at: int, kept?: bool}> The entries written.
 	 */
-	private static function store_for( int $post_id, string $content, bool $retry ): array {
+	private static function store_for( int $post_id, string $content, bool $retry, ?int $since = null ): array {
 		$meta    = get_post_meta( $post_id, self::META, true );
 		$meta    = is_array( $meta ) ? $meta : array();
 		$written = array();
 		foreach ( self::videos( $content ) as $key => $match ) {
 			$status = is_array( $meta[ $key ] ?? null ) ? ( $meta[ $key ]['status'] ?? '' ) : null;
-			if ( null !== $status && ! ( $retry && 'failed' === $status ) ) {
+			if ( null === $since && null !== $status && ! ( $retry && 'failed' === $status ) ) {
 				continue;
 			}
-			$written[ $key ] = self::store( $match );
+			$written[ $key ] = null === $since ? self::store( $match ) : self::refresh( $match, $since );
 		}
 		if ( array() !== $written ) {
-			update_post_meta( $post_id, self::META, array_merge( $meta, $written ) );
+			$stored = array_map(
+				static function ( array $entry ): array {
+					unset( $entry['kept'] );
+					return $entry;
+				},
+				$written
+			);
+			update_post_meta( $post_id, self::META, array_merge( $meta, $stored ) );
 		}
 		return $written;
 	}
@@ -179,15 +191,15 @@ final class Thumbnails {
 	 * Reuses a stored file or fetches one, and returns the meta entry.
 	 *
 	 * @param array{provider: string, kind: string, id: string, start: int, list: ?string, hash: ?string, src: string} $video A video.
+	 * @param bool                                                                                                     $force Fetch even when a file is stored (a refresh).
 	 * @return array{file: string, status: string, cause: string, at: int}
 	 */
-	private static function store( array $video ): array {
-		$slug = $video['provider'];
-		$id   = self::safe_id( $video['id'] );
-		foreach ( self::TYPES as $ext ) {
-			if ( file_exists( self::dir() . "/{$slug}/{$id}.{$ext}" ) ) {
-				return self::entry( "{$slug}/{$id}.{$ext}", '' );
-			}
+	private static function store( array $video, bool $force = false ): array {
+		$slug   = $video['provider'];
+		$id     = self::safe_id( $video['id'] );
+		$stored = self::stored_file( $slug, $id );
+		if ( null !== $stored && ! $force ) {
+			return self::entry( $stored, '' );
 		}
 
 		$deadline = microtime( true ) + self::TIMEOUT;
@@ -208,6 +220,50 @@ final class Thumbnails {
 			}
 		}
 		return $entry;
+	}
+
+	/**
+	 * Fetches a video again at the current quality. A file stored during this run is reused (one fetch per
+	 * video per run); a failed fetch keeps the stored picture, and one with none stays failed (SPEC F10).
+	 *
+	 * @param array{provider: string, kind: string, id: string, start: int, list: ?string, hash: ?string, src: string} $video A video.
+	 * @param int                                                                                                      $since The run's start.
+	 * @return array{file: string, status: string, cause: string, at: int, kept?: bool}
+	 */
+	private static function refresh( array $video, int $since ): array {
+		$slug   = $video['provider'];
+		$id     = self::safe_id( $video['id'] );
+		$stored = self::stored_file( $slug, $id );
+		if ( null !== $stored ) {
+			clearstatcache( true, self::dir() . '/' . $stored ); // A file written by an earlier post of this run.
+		}
+		if ( null !== $stored && (int) filemtime( self::dir() . '/' . $stored ) >= $since ) {
+			return self::entry( $stored, '' );
+		}
+		$fetched = self::store( $video, true );
+		$entry   = ThumbnailQuality::keep( $stored, $fetched );
+		if ( 'ok' !== $fetched['status'] && 'ok' === $entry['status'] ) {
+			$entry['kept'] = true;
+		}
+		if ( 'ok' === $fetched['status'] && null !== $stored && $stored !== $fetched['file'] ) {
+			wp_delete_file( self::dir() . '/' . $stored ); // The picture's type changed: one file per video remains.
+		}
+		return $entry;
+	}
+
+	/**
+	 * The stored file for a video, as provider/id.ext, or null.
+	 *
+	 * @param string $slug Provider slug.
+	 * @param string $id   Safe video id.
+	 */
+	private static function stored_file( string $slug, string $id ): ?string {
+		foreach ( self::TYPES as $ext ) {
+			if ( file_exists( self::dir() . "/{$slug}/{$id}.{$ext}" ) ) {
+				return "{$slug}/{$id}.{$ext}";
+			}
+		}
+		return null;
 	}
 
 	/**

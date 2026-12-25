@@ -105,6 +105,58 @@ class CliTest extends WP_UnitTestCase {
 		$this->assertSame( 2, $state['done'] );
 	}
 
+	public function test_refresh_with_no_videos_says_so_and_makes_no_request() {
+		$requests = array();
+		add_filter(
+			'pre_http_request',
+			static function ( $pre, $args, $url ) use ( &$requests ) {
+				$requests[] = $url;
+				return $pre;
+			},
+			5,
+			3
+		);
+
+		$result = Cli::run( 'text', array( $this, 'log' ), true );
+
+		$this->assertSame( 0, $result['code'] );
+		$this->assertSame( '0 videos.', $result['message'] );
+		$this->assertSame( array(), $requests );
+	}
+
+	public function test_without_refresh_a_stored_thumbnail_makes_no_request() {
+		$this->posts( 1 );
+		Cli::run( 'text', array( $this, 'log' ) );
+		$requests = array();
+		add_filter(
+			'pre_http_request',
+			static function ( $pre, $args, $url ) use ( &$requests ) {
+				$requests[] = $url;
+				return $pre;
+			},
+			5,
+			3
+		);
+
+		Cli::run( 'text', array( $this, 'log' ) );
+		$this->assertSame( array(), $requests );
+
+		touch( wp_upload_dir()['basedir'] . '/performant-embeds/youtube/vid00000001.jpg', 1000 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- // Stored before the refresh's run began.
+		$refreshed = Cli::run( 'text', array( $this, 'log' ), true );
+		$this->assertSame( 'Refreshed 1 videos: 1 fetched, 0 kept their stored picture, 0 failed.', $refreshed['message'] );
+		$this->assertCount( 1, $requests );
+	}
+
+	public function test_refresh_while_a_run_is_going_exits_1() {
+		$this->posts( 1 );
+		Backfill::start();
+
+		$result = Cli::run( 'text', array( $this, 'log' ), true );
+
+		$this->assertSame( 1, $result['code'] );
+		$this->assertSame( 'A thumbnail run is already going. Run --refresh again when it has finished.', $result['message'] );
+	}
+
 	/**
 	 * Collects a progress line.
 	 *
