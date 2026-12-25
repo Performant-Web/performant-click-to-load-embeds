@@ -20,6 +20,7 @@ class ThumbnailsTest extends WP_UnitTestCase {
 	private const YOUTUBE_ID   = 'dQw4w9WgXcQ';
 	private const YOUTUBE_URL  = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 	private const YOUTUBE_IMG  = 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg';
+	private const YOUTUBE_HD   = 'https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg';
 	private const VIMEO_URL    = 'https://vimeo.com/76979871';
 	private const VIMEO_IMG    = 'https://i.vimeocdn.com/video/452001751-640.jpg';
 	private const VIMEO_OEMBED = 'https://vimeo.com/api/oembed.json';
@@ -170,6 +171,93 @@ class ThumbnailsTest extends WP_UnitTestCase {
 			'2 MB body' => array( 'large', 'too_large' ),
 			'HTML body' => array( 'html', 'not_image' ),
 		);
+	}
+
+	public function test_hd_asks_only_for_the_largest_picture_when_it_exists() {
+		update_option( Settings::OPTION, array( 'thumb_quality' => 'hd' ) );
+		$this->answers[ self::YOUTUBE_HD ] = $this->response( 200, self::jpeg() );
+		$post_id                           = $this->save( self::YOUTUBE_URL );
+
+		$this->assertSame( array( self::YOUTUBE_HD ), $this->requests );
+		$this->assertSame( 'ok', $this->entry( $post_id, 'youtube:' . self::YOUTUBE_ID )['status'] );
+		$this->assertFileExists( self::dir() . '/youtube/' . self::YOUTUBE_ID . '.jpg' );
+	}
+
+	/**
+	 * With HD, a missing or oversized largest picture falls back to the standard one.
+	 *
+	 * @dataProvider hd_failures
+	 *
+	 * @param string $kind Which answer the largest picture gives.
+	 */
+	public function test_hd_falls_back_to_the_standard_picture( string $kind ) {
+		update_option( Settings::OPTION, array( 'thumb_quality' => 'hd' ) );
+		$answers                           = array(
+			'404'   => $this->response( 404, 'Not found' ),
+			'large' => $this->response( 200, self::jpeg() . str_repeat( 'x', 2 * MB_IN_BYTES ) ),
+		);
+		$this->answers[ self::YOUTUBE_HD ] = $answers[ $kind ];
+		$post_id                           = $this->save( self::YOUTUBE_URL );
+
+		$this->assertSame( array( self::YOUTUBE_HD, self::YOUTUBE_IMG ), $this->requests );
+		$entry = $this->entry( $post_id, 'youtube:' . self::YOUTUBE_ID );
+		$this->assertSame( 'ok', $entry['status'] );
+		$this->assertSame( '', $entry['cause'] );
+		$this->assertNotNull( Thumbnails::url( $post_id, 'youtube', self::YOUTUBE_ID ) );
+	}
+
+	/**
+	 * The ways the largest picture can fail.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function hd_failures(): array {
+		return array(
+			'missing'   => array( '404' ),
+			'over 1 MB' => array( 'large' ),
+		);
+	}
+
+	public function test_hd_with_both_pictures_missing_is_failed_and_neutral() {
+		update_option( Settings::OPTION, array( 'thumb_quality' => 'hd' ) );
+		$this->answers[ self::YOUTUBE_HD ]  = $this->response( 404, '' );
+		$this->answers[ self::YOUTUBE_IMG ] = $this->response( 404, '' );
+		$post_id                            = $this->save( self::YOUTUBE_URL );
+
+		$this->assertSame( array( self::YOUTUBE_HD, self::YOUTUBE_IMG ), $this->requests );
+		$this->assert_failed( $post_id, 'youtube:' . self::YOUTUBE_ID, 'http_404' );
+		$this->assertNull( Thumbnails::url( $post_id, 'youtube', self::YOUTUBE_ID ) );
+	}
+
+	public function test_standard_asks_once_for_the_standard_picture() {
+		update_option( Settings::OPTION, array( 'thumb_quality' => 'standard' ) );
+		$this->save( self::YOUTUBE_URL );
+
+		$this->assertSame( array( self::YOUTUBE_IMG ), $this->requests );
+	}
+
+	public function test_hd_with_vimeo_asks_what_standard_asks() {
+		update_option( Settings::OPTION, array( 'thumb_quality' => 'hd' ) );
+		$this->save( self::VIMEO_URL );
+
+		$this->assertCount( 2, $this->requests );
+		$this->assertStringStartsWith( self::VIMEO_OEMBED, $this->requests[0] );
+		$this->assertSame( self::VIMEO_IMG, $this->requests[1] );
+	}
+
+	public function test_a_throwing_request_during_an_hd_save_does_not_stop_it() {
+		update_option( Settings::OPTION, array( 'thumb_quality' => 'hd' ) );
+		add_filter(
+			'pre_http_request',
+			static function () {
+				throw new \RuntimeException( 'boom' );
+			},
+			5
+		);
+		$post_id = $this->save( self::YOUTUBE_URL );
+
+		$this->assertGreaterThan( 0, $post_id );
+		$this->assertSame( 'publish', get_post_status( $post_id ) );
 	}
 
 	public function test_thumbnails_off_makes_no_request() {
