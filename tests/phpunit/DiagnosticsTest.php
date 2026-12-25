@@ -82,6 +82,10 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'Google Maps',
 				'Local thumbnails',
 				'Text line',
+				'Maximum width',
+				'Shape when none given',
+				'Thumbnail quality',
+				'Page builders',
 				'DISABLE_WP_CRON',
 				'Next backfill batch',
 				'Backfill',
@@ -176,8 +180,57 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertSame( $other['wp-core'], $info['wp-core'] );
 		$this->assertSame( 'Performant Click-to-Load Embeds', $info['performant-click-to-load-embeds']['label'] );
 		$fields = $info['performant-click-to-load-embeds']['fields'];
-		$this->assertSame( array( 'youtube', 'vimeo', 'maps', 'thumbnails', 'notice', 'cron', 'next_batch', 'backfill', 'thumbnails_summary' ), array_keys( $fields ) );
+		$this->assertSame( array( 'youtube', 'vimeo', 'maps', 'thumbnails', 'notice', 'max_width', 'fallback_ratio', 'thumb_quality', 'builders', 'cron', 'next_batch', 'backfill', 'thumbnails_summary' ), array_keys( $fields ) );
 		$this->assertSame( 'on', $fields['youtube']['value'] );
 		$this->assertArrayNotHasKey( 'plugin', $fields );
+	}
+
+	public function test_the_v02_lines_show_the_defaults(): void {
+		$this->assertSame( 'none', self::line( 'Maximum width' ) );
+		$this->assertSame( '16:9', self::line( 'Shape when none given' ) );
+		$this->assertSame( 'standard', self::line( 'Thumbnail quality' ) );
+		$this->assertSame( 'on', self::line( 'Page builders' ) );
+	}
+
+	public function test_the_v02_lines_show_the_stored_values(): void {
+		update_option(
+			Settings::OPTION,
+			array_merge(
+				Settings::defaults(),
+				array(
+					'max_width'      => 400,
+					'fallback_ratio' => '4:3',
+					'thumb_quality'  => 'hd',
+					'builders'       => false,
+				)
+			)
+		);
+
+		$this->assertSame( '400 px', self::line( 'Maximum width' ) );
+		$this->assertSame( '4:3', self::line( 'Shape when none given' ) );
+		$this->assertSame( 'hd', self::line( 'Thumbnail quality' ) );
+		$this->assertSame( 'off', self::line( 'Page builders' ) );
+	}
+
+	public function test_site_health_holds_the_v02_fields(): void {
+		update_option(
+			Settings::OPTION,
+			array_merge(
+				Settings::defaults(),
+				array(
+					'max_width'      => 400,
+					'fallback_ratio' => '4:3',
+					'thumb_quality'  => 'hd',
+					'builders'       => false,
+				)
+			)
+		);
+
+		$fields = Diagnostics::site_health( array() )[ Diagnostics::SECTION ]['fields'];
+
+		$this->assertSame( '400 px', $fields['max_width']['value'] );
+		$this->assertSame( '4:3', $fields['fallback_ratio']['value'] );
+		$this->assertSame( 'hd', $fields['thumb_quality']['value'] );
+		$this->assertSame( 'off', $fields['builders']['value'] );
 	}
 }

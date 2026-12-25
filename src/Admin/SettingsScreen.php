@@ -100,7 +100,9 @@ final class SettingsScreen {
 		settings_fields( 'perfembed' );
 		echo '<table class="form-table" role="presentation"><tbody>';
 		self::providers_row( $settings );
+		self::builders_row( $settings );
 		self::thumbnails_row( $settings );
+		self::thumb_quality_row( $settings );
 		self::notice_row( $settings );
 		self::player_size_row( $settings );
 		self::keep_data_row( $settings );
@@ -143,6 +145,44 @@ final class SettingsScreen {
 		echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>';
 		self::checkbox( 'thumbnails', $label, $settings['thumbnails'], 'perfembed-thumbnails-help' );
 		echo '<p class="description" id="perfembed-thumbnails-help">' . esc_html__( "Saves each video's picture on your site when you save a post, so visitors' browsers don't contact YouTube or Vimeo before they click.", 'performant-click-to-load-embeds' ) . '</p>';
+		echo '</td></tr>';
+	}
+
+	/**
+	 * The Thumbnail quality radios: Standard or HD (SPEC F10). HD fetches from the same hosts as Standard.
+	 *
+	 * @param array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, keep_data: bool, notice: string, max_width: int, fallback_ratio: string, thumb_quality: string, builders: bool} $settings The settings.
+	 */
+	private static function thumb_quality_row( array $settings ): void {
+		$legend = __( 'Thumbnail quality', 'performant-click-to-load-embeds' );
+		$help   = __( 'HD asks YouTube for its largest picture of each new video when a post is saved, from the same address as Standard, and uses the standard one when there is none. Pictures already stored are kept; to fetch them again, run wp performant-embeds thumbnails --refresh. Turning local thumbnails off stops these requests.', 'performant-click-to-load-embeds' );
+		$radios = array(
+			'standard' => __( 'Standard', 'performant-click-to-load-embeds' ),
+			'hd'       => __( 'HD', 'performant-click-to-load-embeds' ),
+		);
+		echo '<tr><th scope="row">' . esc_html( $legend ) . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html( $legend ) . '</legend>';
+		foreach ( $radios as $value => $text ) {
+			printf(
+				'<label><input type="radio" name="%1$s[thumb_quality]" value="%2$s"%3$s aria-describedby="perfembed-thumb-quality-help"> %4$s</label><br>',
+				esc_attr( Settings::OPTION ),
+				esc_attr( $value ),
+				checked( $settings['thumb_quality'], $value, false ),
+				esc_html( $text )
+			);
+		}
+		echo '<p class="description" id="perfembed-thumb-quality-help">' . esc_html( $help ) . '</p></fieldset></td></tr>';
+	}
+
+	/**
+	 * The Page builders checkbox: whether Elementor's video widget is replaced too (SPEC F11).
+	 *
+	 * @param array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, keep_data: bool, notice: string, max_width: int, fallback_ratio: string, thumb_quality: string, builders: bool} $settings The settings.
+	 */
+	private static function builders_row( array $settings ): void {
+		$label = __( "Replace embeds in Elementor's video widget", 'performant-click-to-load-embeds' );
+		echo '<tr><th scope="row">' . esc_html__( 'Page builders', 'performant-click-to-load-embeds' ) . '</th><td>';
+		self::checkbox( 'builders', $label, $settings['builders'], 'perfembed-builders-help' );
+		echo '<p class="description" id="perfembed-builders-help">' . esc_html__( "Elementor's editor still shows the original embed.", 'performant-click-to-load-embeds' ) . '</p>';
 		echo '</td></tr>';
 	}
 
