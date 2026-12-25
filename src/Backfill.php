@@ -39,9 +39,10 @@ final class Backfill {
 	/**
 	 * Starts a run and schedules its first batch.
 	 *
+	 * @param bool $refresh Whether every video's thumbnail is fetched again, not only the missing ones (SPEC F10).
 	 * @return bool False when a run is going or local thumbnails are off.
 	 */
-	public static function start(): bool {
+	public static function start( bool $refresh = false ): bool {
 		if ( ! Settings::thumbnails() || 'running' === self::status()['status'] ) {
 			return false;
 		}
@@ -50,6 +51,7 @@ final class Backfill {
 		$state['total']       = self::count();
 		$state['started_at']  = self::now();
 		$state['finished_at'] = null;
+		$state['refresh']     = $refresh;
 		self::save( $state );
 		self::schedule();
 		return true;
@@ -72,7 +74,7 @@ final class Backfill {
 	 * The run's state, read fresh from the database.
 	 *
 	 * @phpstan-impure
-	 * @return array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int}
+	 * @return array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int, refresh: bool, videos: int, kept: int}
 	 */
 	public static function status(): array {
 		wp_cache_delete( self::OPTION, 'options' ); // Another process (cron, CLI, the screen) may have changed it.
@@ -118,8 +120,8 @@ final class Backfill {
 	/**
 	 * Goes through the next posts after the cursor until 20 are done or 20 seconds have passed.
 	 *
-	 * @param array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int} $state The run.
-	 * @return array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int}
+	 * @param array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int, refresh: bool, videos: int, kept: int} $state The run.
+	 * @return array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int, refresh: bool, videos: int, kept: int}
 	 */
 	private static function run( array $state ): array {
 		$began = self::now();
@@ -128,7 +130,7 @@ final class Backfill {
 		foreach ( $ids as $id ) {
 			$post = get_post( $id );
 			if ( null !== $post ) {
-				$state = self::tally( $state, Thumbnails::backfill( $post ) );
+				$state = self::tally( $state, Thumbnails::backfill( $post, $state['refresh'], $state['started_at'] ) );
 			}
 			$state['cursor'] = $id;
 			++$state['done'];
@@ -147,12 +149,17 @@ final class Backfill {
 	/**
 	 * Adds a post's results to the run's counts.
 	 *
-	 * @param array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int} $state   The run.
-	 * @param array<string, array{file: string, status: string, cause: string, at: int}>                                                                           $entries The entries written.
-	 * @return array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int}
+	 * @param array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int, refresh: bool, videos: int, kept: int} $state   The run.
+	 * @param array<string, array{file: string, status: string, cause: string, at: int, kept?: bool}>                                                                                                     $entries The entries written.
+	 * @return array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int, refresh: bool, videos: int, kept: int}
 	 */
 	private static function tally( array $state, array $entries ): array {
 		foreach ( $entries as $entry ) {
+			++$state['videos'];
+			if ( ! empty( $entry['kept'] ) ) {
+				++$state['kept'];
+				continue;
+			}
 			if ( 'ok' === $entry['status'] ) {
 				++$state['fetched'];
 				continue;
@@ -227,7 +234,7 @@ final class Backfill {
 	/**
 	 * The state before any run.
 	 *
-	 * @return array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int}
+	 * @return array{status: string, cursor: int, done: int, total: int, fetched: int, failed: int, causes: array<string, int>, started_at: int, finished_at: ?int, refresh: bool, videos: int, kept: int}
 	 */
 	private static function idle(): array {
 		return array(
@@ -240,6 +247,9 @@ final class Backfill {
 			'causes'      => array(),
 			'started_at'  => 0,
 			'finished_at' => null,
+			'refresh'     => false,
+			'videos'      => 0,
+			'kept'        => 0,
 		);
 	}
 
