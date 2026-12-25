@@ -57,6 +57,10 @@ Google's privacy policy: https://policies.google.com/privacy
 
 == Changelog ==
 
+= 0.2.0 =
+* In development.
+* The settings gain a maximum width for placeholders (200 to 2000 pixels, or none), a shape for videos that state no size (16:9 or 4:3), the thumbnail quality and a page-builders switch. They have no fields on the screen yet; a settings array saved by 0.1 reads them as their defaults, so nothing changes on your pages.
+
 = 0.1.0 =
 * In development.
 * Recognises YouTube videos, Shorts and playlists, keeping the start time (the provider registry; nothing is replaced on the page yet).

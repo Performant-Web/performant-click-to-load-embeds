@@ -18,6 +18,8 @@ class SettingsTest extends WP_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 		delete_option( Settings::OPTION );
+		global $wp_settings_errors;
+		$wp_settings_errors = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- each test starts with no settings errors.
 	}
 
 	public function tear_down() {
@@ -28,12 +30,16 @@ class SettingsTest extends WP_UnitTestCase {
 	public function test_without_an_option_the_defaults_apply() {
 		$this->assertSame(
 			array(
-				'youtube'    => true,
-				'vimeo'      => true,
-				'maps'       => true,
-				'thumbnails' => true,
-				'keep_data'  => false,
-				'notice'     => '',
+				'youtube'        => true,
+				'vimeo'          => true,
+				'maps'           => true,
+				'thumbnails'     => true,
+				'keep_data'      => false,
+				'notice'         => '',
+				'max_width'      => 0,
+				'fallback_ratio' => '16:9',
+				'thumb_quality'  => 'standard',
+				'builders'       => true,
 			),
 			Settings::get()
 		);
@@ -78,7 +84,7 @@ class SettingsTest extends WP_UnitTestCase {
 			)
 		);
 		$this->assertArrayNotHasKey( 'surprise', $clean );
-		$this->assertSame( array( 'youtube', 'vimeo', 'maps', 'thumbnails', 'keep_data', 'notice' ), array_keys( $clean ) );
+		$this->assertSame( array( 'youtube', 'vimeo', 'maps', 'thumbnails', 'keep_data', 'builders', 'notice', 'max_width', 'fallback_ratio', 'thumb_quality' ), array_keys( $clean ) );
 	}
 
 	public function test_sanitize_treats_a_non_array_as_nothing_ticked() {
@@ -142,5 +148,141 @@ class SettingsTest extends WP_UnitTestCase {
 		$this->assertFalse( Settings::sanitize( array() )['keep_data'] );
 		update_option( Settings::OPTION, array( 'keep_data' => '1' ) );
 		$this->assertTrue( Settings::keep_data() );
+	}
+
+	public function test_a_v01_option_reads_the_new_keys_as_their_defaults(): void {
+		update_option(
+			Settings::OPTION,
+			array(
+				'youtube'    => true,
+				'vimeo'      => false,
+				'maps'       => true,
+				'thumbnails' => true,
+				'keep_data'  => false,
+				'notice'     => '',
+			)
+		);
+		$this->assertSame( 0, Settings::max_width() );
+		$this->assertSame( '16:9', Settings::fallback_ratio() );
+		$this->assertSame( 'standard', Settings::thumb_quality() );
+		$this->assertTrue( Settings::builders() );
+	}
+
+	/**
+	 * A stored max_width that sanitize() never saves reads as no maximum.
+	 *
+	 * @dataProvider stored_bad_widths
+	 *
+	 * @param mixed $stored A max_width that sanitize() would never have saved.
+	 */
+	public function test_a_stored_bad_max_width_reads_as_none( $stored ): void {
+		update_option( Settings::OPTION, array( 'max_width' => $stored ) );
+		$this->assertSame( 0, Settings::max_width() );
+	}
+
+	public static function stored_bad_widths(): array {
+		return array(
+			'abc'  => array( 'abc' ),
+			'5000' => array( 5000 ),
+			'100'  => array( 100 ),
+		);
+	}
+
+	public function test_a_stored_good_max_width_reads_as_an_int(): void {
+		update_option( Settings::OPTION, array( 'max_width' => '1200' ) );
+		$this->assertSame( 1200, Settings::max_width() );
+	}
+
+	public function test_stored_bad_choices_read_as_the_defaults(): void {
+		update_option(
+			Settings::OPTION,
+			array(
+				'fallback_ratio' => '21:9',
+				'thumb_quality'  => 'max',
+			)
+		);
+		$this->assertSame( '16:9', Settings::fallback_ratio() );
+		$this->assertSame( 'standard', Settings::thumb_quality() );
+	}
+
+	public function test_sanitize_refuses_a_bad_max_width_and_keeps_the_last_good_one(): void {
+		update_option( Settings::OPTION, array( 'max_width' => 400 ) );
+		$clean = Settings::sanitize( array( 'max_width' => '100' ) );
+
+		$this->assertSame( 400, $clean['max_width'] );
+		$errors = get_settings_errors( 'perfembed' );
+		$this->assertCount( 1, $errors );
+		$this->assertSame( 'perfembed_max_width', $errors[0]['code'] );
+	}
+
+	/**
+	 * Every malformed width is refused and the last good one kept.
+	 *
+	 * @dataProvider posted_bad_widths
+	 *
+	 * @param string $posted What the form posted.
+	 */
+	public function test_sanitize_refuses_every_bad_max_width( string $posted ): void {
+		update_option( Settings::OPTION, array( 'max_width' => 800 ) );
+		$this->assertSame( 800, Settings::sanitize( array( 'max_width' => $posted ) )['max_width'] );
+	}
+
+	public static function posted_bad_widths(): array {
+		return array(
+			'abc'      => array( 'abc' ),
+			'100'      => array( '100' ),
+			'2001'     => array( '2001' ),
+			'negative' => array( '-5' ),
+			'decimal'  => array( '400.5' ),
+			'with px'  => array( ' 400px' ),
+		);
+	}
+
+	public function test_sanitize_stores_an_empty_max_width_as_none_without_an_error(): void {
+		update_option( Settings::OPTION, array( 'max_width' => 400 ) );
+		$this->assertSame( 0, Settings::sanitize( array( 'max_width' => '' ) )['max_width'] );
+		$this->assertSame( array(), get_settings_errors( 'perfembed' ) );
+	}
+
+	public function test_sanitize_stores_a_good_max_width_as_an_int(): void {
+		$this->assertSame( 1200, Settings::sanitize( array( 'max_width' => '1200' ) )['max_width'] );
+		$this->assertSame( array(), get_settings_errors( 'perfembed' ) );
+	}
+
+	public function test_sanitize_keeps_the_stored_max_width_when_the_form_has_no_field(): void {
+		update_option( Settings::OPTION, array( 'max_width' => 600 ) );
+		$this->assertSame( 600, Settings::sanitize( array() )['max_width'] );
+	}
+
+	public function test_sanitize_saves_an_unticked_builders_box_as_false(): void {
+		$this->assertFalse( Settings::sanitize( array( 'youtube' => '1' ) )['builders'] );
+		$this->assertTrue( Settings::sanitize( array( 'builders' => '1' ) )['builders'] );
+	}
+
+	public function test_sanitize_accepts_the_two_choices_and_keeps_the_stored_one_otherwise(): void {
+		$clean = Settings::sanitize(
+			array(
+				'fallback_ratio' => '4:3',
+				'thumb_quality'  => 'hd',
+			)
+		);
+		$this->assertSame( '4:3', $clean['fallback_ratio'] );
+		$this->assertSame( 'hd', $clean['thumb_quality'] );
+
+		update_option(
+			Settings::OPTION,
+			array(
+				'fallback_ratio' => '4:3',
+				'thumb_quality'  => 'hd',
+			)
+		);
+		$forged = Settings::sanitize(
+			array(
+				'fallback_ratio' => '21:9',
+				'thumb_quality'  => 'max',
+			)
+		);
+		$this->assertSame( '4:3', $forged['fallback_ratio'] );
+		$this->assertSame( 'hd', $forged['thumb_quality'] );
 	}
 }
