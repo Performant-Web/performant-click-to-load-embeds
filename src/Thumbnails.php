@@ -198,8 +198,16 @@ final class Thumbnails {
 				return self::entry( '', $source );
 			}
 		}
-		$body = self::get( $slug, $source, $deadline );
-		return is_array( $body ) ? self::entry( '', $body['cause'] ) : self::write( $slug, $id, $body );
+		$entry = self::entry( '', 'http_error' );
+		// With HD the largest picture comes first; any failure falls back to the standard one (SPEC F10).
+		foreach ( ThumbnailQuality::sources( $slug, $source ) as $address ) {
+			$body  = self::get( $slug, $address, $deadline );
+			$entry = is_array( $body ) ? self::entry( '', $body['cause'] ) : self::write( $slug, $id, $body );
+			if ( 'ok' === $entry['status'] ) {
+				break;
+			}
+		}
+		return $entry;
 	}
 
 	/**
