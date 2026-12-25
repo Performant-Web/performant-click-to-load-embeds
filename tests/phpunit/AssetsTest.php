@@ -93,4 +93,8 @@ class AssetsTest extends WP_UnitTestCase {
 		$this->assertLessThanOrEqual( 1024, strlen( Assets::css() ) );
 		$this->assertStringNotContainsString( 'url(', Assets::css() );
 	}
+
+	public function test_a_long_title_is_kept_to_two_lines(): void {
+		$this->assertStringContainsString( '.perfembed__title{top:0;max-height:2lh;overflow:hidden}', Assets::css() );
+	}
 }
