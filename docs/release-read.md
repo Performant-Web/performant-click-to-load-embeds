@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1 | A Google Maps iframe whose address is protocol-relative (`//www.google.com/maps/embed…`) or `http://` got a placeholder, but the click script loads only `https://` addresses, so the map never loaded on click and the button stayed a link to Google. | Fixed here: `GoogleMaps::embed_url()` returns the address over https. Test: `GoogleMapsTest::test_embed_url_is_always_https` (failed first). The no-JavaScript link keeps the address as written. |
 
-Nothing else needed a fix or an issue.
+Nothing else needed a fix. The hand pass found one layout fault too big to fix here (the 1 KB style budget is nearly used up): a long title at 390 px overlaps the play button, issue #49.
 
 ## Must never
 
@@ -48,16 +48,18 @@ Nothing else needed a fix or an issue.
 
 ## Used by hand
 
-2026-12-24, Chrome on the dev site (no network beyond localhost), one post with a bare YouTube link, a Vimeo iframe and a Google Maps iframe, then the settings screen. Screenshots were taken and looked at, at 1280 px and 390 px.
+2026-12-24 and 2026-12-25, Chrome on the dev site (no network beyond localhost). Screenshots were taken and looked at, at 1280 px and 390 px. The second pass used one post with four embeds: a YouTube iframe with a 150-character title, a Vimeo iframe, a Google Maps iframe and a YouTube playlist.
 
 | Flow | 1280 px | 390 px |
 | --- | --- | --- |
-| Post with embeds, before a click | Vimeo and Maps show grey boxes with the title, a play button and "Loads content from … Privacy policy". No request to any provider in the network list. Looks right. | Same, boxes fill the column, no sideways scroll (page width 390). |
-| Click Vimeo | The iframe (`dnt=1&autoplay=1`) replaced the box at the same size (640 x 360) and took focus. | Not clicked separately. |
-| Click Maps | Not repeated at this width. | The iframe took the box's place at 342 x 256, nothing below it moved. It showed Chrome's "can't connect" face, as the sandbox has no network. |
-| Settings screen | All sections readable and nothing cut off. | One column, readable; the diagnostics box scrolls inside itself. |
-| Deactivate | The page shows the original Vimeo and Maps iframes again. | Not repeated. |
-| Uninstall | Not done (see below). | Not done. |
+| Post with embeds, before a click | Four grey boxes with title, play button and "Loads content from … Privacy policy". The long title takes three lines and clears the button. No request to any provider in the network list. Looks right. | Boxes fill the column, no sideways scroll (page width 390). **The long title takes five lines and runs through the play button** (issue #49). Short titles are fine. |
+| Click YouTube | The iframe (`youtube-nocookie.com/embed/…?autoplay=1`) replaced the box at 640 x 360 and took focus. It showed Chrome's "server IP address could not be found", as the sandbox has no network. | Same, at 342 x 192, focused, page width still 390. |
+| Click Vimeo | The iframe (`dnt=1&autoplay=1`) replaced the box at the same size (640 x 360) and took focus. | The iframe took the box's place at 342 x 192, page width still 390. |
+| Click Maps | The iframe took the box's place at 640 x 480, the box's size. | At 342 x 256, nothing below it moved. |
+| Settings screen, empty and failed states | Readable, nothing cut off. With two failed thumbnails the Status table shows the cause, count and fix; with none stored, "Thumbnails stored: 0". | One column, readable, no sideways scroll; the Status table wraps in its cells; the diagnostics box scrolls inside itself. |
+| Post without an embed | No plugin script or style on the page. | Same. |
+| Deactivate | The page shows the original iframes again. | Same. |
+| Uninstall (`wp plugin uninstall … --skip-delete`, with "Keep data" off) | The `perfembed_settings` option and the post's `_perfembed_thumbs` meta were gone afterwards, and the plugin folder was still there. The post showed its original iframes. | Same page: the original iframes are 560 to 640 px wide on a 390 px screen, so the page scrolls sideways (668 px). That is the theme and the stored iframe sizes, not the plugin. |
 
 What was seen that needed a change:
 
@@ -68,8 +70,7 @@ What was seen that needed a change:
 
 ## Not checked
 
-- Uninstall by hand: deleting the plugin here would delete the repository's plugin folder. `uninstall.php` is covered by `UninstallTest` and `org/lifecycle.spec.ts`.
-- A click on YouTube, a click on Vimeo at 390 px and the 1280 px Maps click were not each done by hand; the 1280 px Vimeo and 390 px Maps clicks stand in for them.
+- A click on a real player: the sandbox has no network, so the iframes show Chrome's connection error. Only the swap, size and focus were seen.
 - Real YouTube, Vimeo and Google responses: tests stub them (`pre_http_request`) and the sandbox has no network.
 - Embed Optimizer, LiteSpeed Cache and Elementor compatibility are as far as `compat.spec.ts` goes; Elementor's own widgets are out of scope (SPEC §6).
 - The Providers' URL patterns were read, not fuzzed.
