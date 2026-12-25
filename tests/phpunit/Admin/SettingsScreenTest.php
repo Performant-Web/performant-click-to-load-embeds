@@ -345,6 +345,34 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/<input type="radio" name="perfembed_settings\[fallback_ratio\]" value="16:9"(?! checked)/', $html );
 	}
 
+	public function test_the_thumbnail_quality_radios_default_to_standard(): void {
+		$html = $this->screen();
+
+		$this->assertMatchesRegularExpression( '/name="perfembed_settings\[thumb_quality\]" value="standard"[^>]*checked/', $html );
+		$this->assertDoesNotMatchRegularExpression( '/value="hd"[^>]*checked/', $html );
+		$this->assertStringContainsString( 'Turning local thumbnails off stops these requests.', $html );
+		$this->assertStringContainsString( 'wp performant-embeds thumbnails --refresh', $html );
+	}
+
+	public function test_hd_is_checked_when_stored(): void {
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'thumb_quality' => 'hd' ) ) );
+
+		$html = $this->screen();
+
+		$this->assertMatchesRegularExpression( '/value="hd"[^>]*checked/', $html );
+		$this->assertDoesNotMatchRegularExpression( '/value="standard"[^>]*checked/', $html );
+	}
+
+	public function test_the_page_builders_box_is_ticked_by_default(): void {
+		$this->assertMatchesRegularExpression( '/name="perfembed_settings\[builders\]" value="1"[^>]*checked/', $this->screen() );
+	}
+
+	public function test_the_page_builders_box_is_unticked_when_stored_off(): void {
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'builders' => false ) ) );
+
+		$this->assertDoesNotMatchRegularExpression( '/name="perfembed_settings\[builders\]" value="1"[^>]*checked/', $this->screen() );
+	}
+
 	public function test_a_subscriber_gets_no_screen(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
 		ob_start();

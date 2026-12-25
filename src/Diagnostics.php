@@ -53,14 +53,18 @@ final class Diagnostics {
 	public static function fields(): array {
 		$settings = Settings::get();
 		$fields   = array(
-			'youtube'    => self::field( 'YouTube', self::on_off( $settings['youtube'] ) ),
-			'vimeo'      => self::field( 'Vimeo', self::on_off( $settings['vimeo'] ) ),
-			'maps'       => self::field( 'Google Maps', self::on_off( $settings['maps'] ) ),
-			'thumbnails' => self::field( __( 'Local thumbnails', 'performant-click-to-load-embeds' ), self::on_off( $settings['thumbnails'] ) ),
-			'notice'     => self::field( __( 'Text line', 'performant-click-to-load-embeds' ), '' === $settings['notice'] ? 'default' : 'custom' ),
-			'cron'       => self::field( 'DISABLE_WP_CRON', self::yes_no( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) ),
-			'next_batch' => self::field( __( 'Next backfill batch', 'performant-click-to-load-embeds' ), self::time( wp_next_scheduled( Backfill::HOOK ) ) ),
-			'backfill'   => self::field( __( 'Backfill', 'performant-click-to-load-embeds' ), self::backfill() ),
+			'youtube'        => self::field( 'YouTube', self::on_off( $settings['youtube'] ) ),
+			'vimeo'          => self::field( 'Vimeo', self::on_off( $settings['vimeo'] ) ),
+			'maps'           => self::field( 'Google Maps', self::on_off( $settings['maps'] ) ),
+			'thumbnails'     => self::field( __( 'Local thumbnails', 'performant-click-to-load-embeds' ), self::on_off( $settings['thumbnails'] ) ),
+			'notice'         => self::field( __( 'Text line', 'performant-click-to-load-embeds' ), '' === $settings['notice'] ? 'default' : 'custom' ),
+			'max_width'      => self::field( __( 'Maximum width', 'performant-click-to-load-embeds' ), 0 === $settings['max_width'] ? 'none' : $settings['max_width'] . ' px' ),
+			'fallback_ratio' => self::field( __( 'Shape when none given', 'performant-click-to-load-embeds' ), $settings['fallback_ratio'] ),
+			'thumb_quality'  => self::field( __( 'Thumbnail quality', 'performant-click-to-load-embeds' ), $settings['thumb_quality'] ),
+			'builders'       => self::field( __( 'Page builders', 'performant-click-to-load-embeds' ), self::on_off( $settings['builders'] ) ),
+			'cron'           => self::field( 'DISABLE_WP_CRON', self::yes_no( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) ),
+			'next_batch'     => self::field( __( 'Next backfill batch', 'performant-click-to-load-embeds' ), self::time( wp_next_scheduled( Backfill::HOOK ) ) ),
+			'backfill'       => self::field( __( 'Backfill', 'performant-click-to-load-embeds' ), self::backfill() ),
 		);
 		return array_merge( $fields, self::thumbnail_fields() );
 	}
