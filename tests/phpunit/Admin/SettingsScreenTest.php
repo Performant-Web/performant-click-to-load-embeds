@@ -316,4 +316,39 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		$this->assertTrue( get_option( Settings::OPTION )['keep_data'] );
 		$this->assertStringContainsString( "name=\"perfembed_settings[keep_data]\" value=\"1\" checked='checked'", $this->screen() );
 	}
+
+	public function test_the_maximum_width_field_is_empty_when_nothing_is_stored(): void {
+		$html = $this->screen();
+
+		$this->assertMatchesRegularExpression( '/<input type="number" id="perfembed-max-width" name="perfembed_settings\[max_width\]" min="200" max="2000" step="1" class="small-text" value=""/', $html );
+		$this->assertStringContainsString( 'Maximum width', $html );
+		$this->assertStringContainsString( 'Leave empty to use each embed&#039;s own width.', $html );
+	}
+
+	public function test_the_maximum_width_field_shows_the_stored_width(): void {
+		Settings::register();
+		update_option( Settings::OPTION, array( 'max_width' => 400 ) );
+
+		$this->assertMatchesRegularExpression( '/<input type="number" id="perfembed-max-width" name="perfembed_settings\[max_width\]" min="200" max="2000" step="1" class="small-text" value="400"/', $this->screen() );
+	}
+
+	public function test_the_shape_radios_default_to_sixteen_by_nine_and_show_the_stored_choice(): void {
+		$html = $this->screen();
+		$this->assertMatchesRegularExpression( "/<input type=\"radio\" name=\"perfembed_settings\[fallback_ratio\]\" value=\"16:9\" checked='checked'/", $html );
+		$this->assertMatchesRegularExpression( '/<input type="radio" name="perfembed_settings\[fallback_ratio\]" value="4:3"(?! checked)/', $html );
+		$this->assertStringContainsString( 'Shape when the embed gives none', $html );
+
+		Settings::register();
+		update_option( Settings::OPTION, array( 'fallback_ratio' => '4:3' ) );
+		$html = $this->screen();
+		$this->assertMatchesRegularExpression( "/<input type=\"radio\" name=\"perfembed_settings\[fallback_ratio\]\" value=\"4:3\" checked='checked'/", $html );
+		$this->assertMatchesRegularExpression( '/<input type="radio" name="perfembed_settings\[fallback_ratio\]" value="16:9"(?! checked)/', $html );
+	}
+
+	public function test_a_subscriber_gets_no_screen(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		ob_start();
+		SettingsScreen::render();
+		$this->assertSame( '', (string) ob_get_clean() );
+	}
 }

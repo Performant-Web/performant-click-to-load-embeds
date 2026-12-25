@@ -87,4 +87,21 @@ test.describe( 'Settings screen', () => {
 		await expect( page ).toHaveURL( /options-general\.php\?page=performant-click-to-load-embeds/ );
 		await expect( page.locator( '#perfembed-backfill-status' ) ).toHaveText( /^(Checking posts: \d+ of \d+|Done: \d+ fetched, \d+ failed, on .+)$/ );
 	} );
+
+	test( 'a bad maximum width is refused and the last good one stays', async ( { page } ) => {
+		await page.goto( SCREEN );
+		const width = page.getByRole( 'spinbutton', { name: 'Maximum width' } );
+		await width.fill( '400' );
+		await page.getByRole( 'button', { name: 'Save Changes' } ).click();
+		await expect( page.getByText( 'Settings saved.' ) ).toBeVisible();
+		await expect( width ).toHaveValue( '400' );
+
+		// The browser would stop a value under the minimum before it is sent; removing it lets the server's refusal show.
+		await width.evaluate( ( field ) => field.removeAttribute( 'min' ) );
+		await width.fill( '100' );
+		await page.getByRole( 'button', { name: 'Save Changes' } ).click();
+		await expect( page.getByText( 'Maximum width must be a whole number from 200 to 2000, or empty.' ) ).toBeVisible();
+		await expect( page.getByRole( 'spinbutton', { name: 'Maximum width' } ) ).toHaveValue( '400' );
+		expect( testsCli( 'wp option get perfembed_settings --format=json' ) ).toContain( '"max_width":400' );
+	} );
 } );

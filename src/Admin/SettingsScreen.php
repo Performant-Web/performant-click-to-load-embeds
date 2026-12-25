@@ -10,6 +10,7 @@ namespace Performant\ClickToLoadEmbeds\Admin;
 use Performant\ClickToLoadEmbeds\Backfill;
 use Performant\ClickToLoadEmbeds\Diagnostics;
 use Performant\ClickToLoadEmbeds\Settings;
+use Performant\ClickToLoadEmbeds\Sizing;
 use Performant\ClickToLoadEmbeds\ThumbnailSummary;
 
 /**
@@ -101,6 +102,7 @@ final class SettingsScreen {
 		self::providers_row( $settings );
 		self::thumbnails_row( $settings );
 		self::notice_row( $settings );
+		self::player_size_row( $settings );
 		self::keep_data_row( $settings );
 		echo '</tbody></table>';
 		submit_button();
@@ -178,6 +180,41 @@ final class SettingsScreen {
 			(int) Settings::NOTICE_MAX_LENGTH,
 			esc_html( $help )
 		);
+	}
+
+	/**
+	 * The Player size row: the maximum width and the shape for embeds that give none (SPEC F9).
+	 * The server refuses a bad width (Settings::sanitize()); the browser's min and max are only a convenience.
+	 *
+	 * @param array{youtube: bool, vimeo: bool, maps: bool, thumbnails: bool, keep_data: bool, notice: string, max_width: int, fallback_ratio: string, thumb_quality: string, builders: bool} $settings The settings.
+	 */
+	private static function player_size_row( array $settings ): void {
+		echo '<tr><th scope="row">' . esc_html__( 'Player size', 'performant-click-to-load-embeds' ) . '</th><td>';
+		printf(
+			'<p><label for="perfembed-max-width">%1$s</label> <input type="number" id="perfembed-max-width" name="%2$s[max_width]" min="%3$d" max="%4$d" step="1" class="small-text" value="%5$s" aria-describedby="perfembed-max-width-help"> %6$s</p><p class="description" id="perfembed-max-width-help">%7$s</p>',
+			esc_html__( 'Maximum width', 'performant-click-to-load-embeds' ),
+			esc_attr( Settings::OPTION ),
+			(int) Sizing::MIN_WIDTH,
+			(int) Sizing::MAX_WIDTH,
+			0 === $settings['max_width'] ? '' : esc_attr( (string) $settings['max_width'] ),
+			esc_html__( 'pixels', 'performant-click-to-load-embeds' ),
+			esc_html__( "Leave empty to use each embed's own width. Wider embeds are narrowed; narrower ones are left as they are.", 'performant-click-to-load-embeds' )
+		);
+		echo '<fieldset><legend>' . esc_html__( 'Shape when the embed gives none', 'performant-click-to-load-embeds' ) . '</legend>';
+		$shapes = array(
+			'16:9' => __( '16:9 (widescreen)', 'performant-click-to-load-embeds' ),
+			'4:3'  => __( '4:3', 'performant-click-to-load-embeds' ),
+		);
+		foreach ( $shapes as $value => $label ) {
+			printf(
+				'<label><input type="radio" name="%1$s[fallback_ratio]" value="%2$s"%3$s> %4$s</label><br>',
+				esc_attr( Settings::OPTION ),
+				esc_attr( $value ),
+				checked( $settings['fallback_ratio'], $value, false ),
+				esc_html( $label )
+			);
+		}
+		echo '</fieldset></td></tr>';
 	}
 
 	/**
