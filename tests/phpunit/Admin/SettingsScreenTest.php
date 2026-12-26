@@ -52,11 +52,24 @@ class SettingsScreenTest extends WP_UnitTestCase {
 	 * Registers the page for the current user and says whether it is in the Settings submenu.
 	 */
 	private function page_listed(): bool {
+		return null !== $this->page_entry();
+	}
+
+	/**
+	 * The Settings submenu entry for our page, as registered for the current user, or null.
+	 *
+	 * @return array|null The entry: title, capability, slug, ...
+	 */
+	private function page_entry(): ?array {
 		global $submenu;
 		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- a clean menu per test.
 		SettingsScreen::add_page();
-		$slugs = array_column( $submenu['options-general.php'] ?? array(), 2 );
-		return in_array( SettingsScreen::SLUG, $slugs, true );
+		foreach ( $submenu['options-general.php'] ?? array() as $entry ) {
+			if ( SettingsScreen::SLUG === $entry[2] ) {
+				return $entry;
+			}
+		}
+		return null;
 	}
 
 	public function test_the_page_is_under_settings_for_an_administrator(): void {
@@ -371,6 +384,24 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'builders' => false ) ) );
 
 		$this->assertDoesNotMatchRegularExpression( '/name="perfembed_settings\[builders\]" value="1"[^>]*checked/', $this->screen() );
+	}
+
+	public function test_the_page_is_registered_with_manage_options(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$entry = $this->page_entry();
+
+		$this->assertNotNull( $entry );
+		$this->assertSame( 'manage_options', $entry[1] );
+	}
+
+	public function test_a_subscriber_cannot_save_the_settings(): void {
+		$subscriber = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $subscriber );
+
+		$this->assertFalse( user_can( $subscriber, 'manage_options' ) );
+		// options.php checks this capability before it saves the 'perfembed' option group.
+		$this->assertFalse( current_user_can( apply_filters( 'option_page_capability_perfembed', 'manage_options' ) ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- a core hook name, built from our option group.
 	}
 
 	public function test_a_subscriber_gets_no_screen(): void {
