@@ -66,6 +66,29 @@ final class Render {
 	}
 
 	/**
+	 * The placeholder for a provider's URL printed without an iframe (a page builder's settings), or
+	 * null when the URL isn't that provider's, the provider is off or this request keeps its embeds.
+	 *
+	 * @param string $url      The video's URL.
+	 * @param string $provider The provider slug the URL must belong to.
+	 */
+	public static function for_url( string $url, string $provider ): ?string {
+		$match = self::should_swap() ? Providers::match( trim( $url ) ) : null;
+		if ( null === $match || $provider !== $match['provider'] ) {
+			return null;
+		}
+		return self::placeholder_for(
+			array(
+				'match'   => $match,
+				'width'   => null,
+				'height'  => null,
+				'title'   => null,
+				'classes' => '',
+			)
+		);
+	}
+
+	/**
 	 * The placeholder for one Detector entry, or null to keep the iframe (its provider is switched off).
 	 *
 	 * @param array{match: array{provider: string, kind: string, id: string, start: int, list: ?string, hash: ?string, src: string}, width: ?int, height: ?int, title: ?string, classes: string} $entry From Detector.

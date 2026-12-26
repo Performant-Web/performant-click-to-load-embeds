@@ -31,6 +31,7 @@ final class Plugin {
 		Render::register();
 		Thumbnails::register();
 		Backfill::register();
+		self::register_builders();
 		if ( is_admin() ) {
 			Admin\SettingsScreen::register();
 			add_filter( 'debug_information', array( Diagnostics::class, 'site_health' ) );
@@ -43,5 +44,15 @@ final class Plugin {
 		 * Fires once the plugin has booted.
 		 */
 		do_action( 'perfembed_loaded' );
+	}
+
+	/**
+	 * Attaches the page builder code only when that builder is active and the switch is on (SPEC F11):
+	 * otherwise its class is never loaded. boot() runs on plugins_loaded, after every plugin's main file.
+	 */
+	public static function register_builders(): void {
+		if ( defined( 'ELEMENTOR_VERSION' ) && Settings::builders() ) {
+			Builders\Elementor::register();
+		}
 	}
 }
