@@ -141,6 +141,31 @@ test.describe( 'Accessibility (axe, WCAG 2.1 A and AA)', () => {
 	test( 'Settings → Click-to-Load Embeds has no violations', async ( { page } ) => {
 		await page.goto( SCREEN );
 		await expect( page.locator( '.wrap' ) ).toBeVisible();
+		// The scan must include the four v0.2 fields, so each is found by its accessible name first.
+		await expect( page.getByRole( 'spinbutton', { name: 'Maximum width' } ) ).toBeVisible();
+		await expect( page.getByRole( 'group', { name: 'Shape when the embed gives none' } ) ).toBeVisible();
+		await expect( page.getByRole( 'group', { name: 'Thumbnail quality' } ) ).toBeVisible();
+		await expect( page.getByRole( 'checkbox', { name: "Replace embeds in Elementor's video widget" } ) ).toBeVisible();
 		expect( await violations( page, '.wrap' ), 'violations on the settings screen' ).toEqual( [] );
+	} );
+
+	test( 'Settings with the refused-width notice showing has no violations', async ( { page } ) => {
+		try {
+			await page.goto( SCREEN );
+			const width = page.getByRole( 'spinbutton', { name: 'Maximum width' } );
+			await width.fill( '400' );
+			await page.getByRole( 'button', { name: 'Save Changes' } ).click();
+			await expect( page.getByText( 'Settings saved.' ) ).toBeVisible();
+
+			// The browser would stop a value under the minimum before it is sent; removing it lets the server's refusal show.
+			await page.getByRole( 'spinbutton', { name: 'Maximum width' } ).evaluate( ( field ) => field.removeAttribute( 'min' ) );
+			await page.getByRole( 'spinbutton', { name: 'Maximum width' } ).fill( '100' );
+			await page.getByRole( 'button', { name: 'Save Changes' } ).click();
+			await expect( page.getByText( 'Maximum width must be a whole number from 200 to 2000, or empty.' ) ).toBeVisible();
+			expect( await violations( page, '.wrap' ), 'violations with the refused-width notice' ).toEqual( [] );
+		} finally {
+			// The test saves 400 first; put the maximum width back to its default so later tests start from it.
+			testsCli( `wp eval '$o = get_option( "perfembed_settings", array() ); $o["max_width"] = 0; update_option( "perfembed_settings", $o );' --allow-root` );
+		}
 	} );
 } );
