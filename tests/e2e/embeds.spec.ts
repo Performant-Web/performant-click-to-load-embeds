@@ -217,4 +217,31 @@ test.describe( 'Embeds: placeholders before a click', () => {
 			await requestUtils.rest( { method: 'DELETE', path: `/wp/v2/posts/${ post.id }`, params: { force: true } } );
 		}
 	} );
+
+	// #49: a long title is kept to two lines, so it never runs into the play button, on a phone or a desktop.
+	test( 'a 150-character title stays clear of the play button at 390 px and 1280 px', async ( { browser, baseURL, requestUtils } ) => {
+		const site = new URL( baseURL ?? 'http://localhost' ).host;
+		const title = 'A very long video title that goes on and on about the placeholder layout so a phone reader can check the title never runs into the play button at all!';
+		expect( title ).toHaveLength( 150 );
+		const html = `<!-- wp:html --><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="${ title }"></iframe><!-- /wp:html -->`;
+		const post = await requestUtils.createPost( { title: 'Long title', content: html, status: 'publish' } );
+		try {
+			const { context, page } = await visit( browser, post.link, site );
+			const button = page.locator( 'figure.perfembed button.perfembed__button' );
+			await expect( button ).toHaveAttribute( 'aria-label', `Play video: ${ title }` );
+			for ( const viewport of [ { width: 390, height: 844 }, { width: 1280, height: 800 } ] ) {
+				await page.setViewportSize( viewport );
+				const titleBox = await button.locator( '.perfembed__title' ).boundingBox();
+				const playBox = await button.locator( '.perfembed__play' ).boundingBox();
+				expect( titleBox, `title box at ${ viewport.width } px` ).not.toBeNull();
+				expect( playBox, `play box at ${ viewport.width } px` ).not.toBeNull();
+				expect( titleBox!.y + titleBox!.height, `title bottom at ${ viewport.width } px (must stay above the play button)` ).toBeLessThanOrEqual( playBox!.y );
+				const sideways = await page.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth );
+				expect( sideways, `sideways scroll at ${ viewport.width } px` ).toBeLessThanOrEqual( 0 );
+			}
+			await context.close();
+		} finally {
+			await requestUtils.rest( { method: 'DELETE', path: `/wp/v2/posts/${ post.id }`, params: { force: true } } );
+		}
+	} );
 } );

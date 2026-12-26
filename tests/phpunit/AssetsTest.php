@@ -101,4 +101,12 @@ class AssetsTest extends WP_UnitTestCase {
 	public function test_a_long_title_is_kept_to_two_lines(): void {
 		$this->assertStringContainsString( '.perfembed__title{top:0;max-height:2lh;overflow:hidden}', Assets::css() );
 	}
+
+	/**
+	 * With JavaScript on, the link becomes a button: its play and title spans must be placed as the link's are (#52).
+	 */
+	public function test_the_button_children_are_placed_like_the_link_children(): void {
+		$this->assertStringContainsString( '.perfembed>:is(a,button)>*', Assets::css() );
+		$this->assertStringNotContainsString( '.perfembed a>*', Assets::css() );
+	}
 }
