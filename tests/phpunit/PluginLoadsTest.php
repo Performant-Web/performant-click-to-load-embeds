@@ -7,7 +7,9 @@
 
 namespace Performant\ClickToLoadEmbeds\Tests;
 
+use Performant\ClickToLoadEmbeds\Builders\Elementor;
 use Performant\ClickToLoadEmbeds\Plugin;
+use Performant\ClickToLoadEmbeds\Settings;
 use WP_UnitTestCase;
 
 /**
@@ -35,5 +37,51 @@ class PluginLoadsTest extends WP_UnitTestCase {
 	public function test_boot_runs_once() {
 		Plugin::boot();
 		$this->assertSame( 1, did_action( 'perfembed_loaded' ) );
+	}
+
+	/**
+	 * Without Elementor, none of the F11 code is loaded or attached (SPEC §12 F11 scenario 2).
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_elementor_code_is_not_loaded_without_elementor() {
+		Plugin::boot();
+		$this->assertFalse( defined( 'ELEMENTOR_VERSION' ) );
+		$this->assertFalse( class_exists( Elementor::class, false ) );
+		$this->assertFalse( has_filter( 'elementor/widget/render_content' ) );
+		$this->assertFalse( has_action( 'elementor/element/after_add_attributes' ) );
+	}
+
+	/**
+	 * With Elementor active and the Page builders switch off, nothing of ours is on its hooks (SPEC §12 F11 scenario 4).
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_elementor_code_is_not_attached_with_the_switch_off() {
+		define( 'ELEMENTOR_VERSION', '4.4.4' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Elementor's constant, as if it were active.
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'builders' => false ) ) );
+
+		Plugin::register_builders();
+
+		$this->assertFalse( class_exists( Elementor::class, false ) );
+		$this->assertFalse( has_filter( 'elementor/widget/render_content' ) );
+	}
+
+	/**
+	 * With Elementor active and the switch on, the widget filter is attached.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_elementor_code_is_attached_with_the_switch_on() {
+		define( 'ELEMENTOR_VERSION', '4.4.4' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Elementor's constant, as if it were active.
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'builders' => true ) ) );
+
+		Plugin::register_builders();
+
+		$this->assertSame( 10, has_filter( 'elementor/widget/render_content', array( Elementor::class, 'widget' ) ) );
+		$this->assertSame( 10, has_action( 'elementor/element/after_add_attributes', array( Elementor::class, 'quiet_player' ) ) );
 	}
 }
