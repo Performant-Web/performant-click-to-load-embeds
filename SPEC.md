@@ -5,7 +5,7 @@
 | Slug | `performant-click-to-load-embeds` (free on WordPress.org when checked 2026-12-06; recheck before the repo is created) |
 | Status | approved (Mike, 2026-12-16 17:58 Toronto, planning chat: "all approved"); the parity rows marked **decide** are still his |
 | Category | site-health-performance |
-| Last updated | 2026-12-25 (v0.2 added) |
+| Last updated | 2026-12-28 (release gate: §10 deactivate and uninstall detail) |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-click-to-load-embeds.md` |
 | Taste and defaults | factory [`design-guidance.md`](https://github.com/Performant-Web/factory/blob/main/design-guidance.md) |
@@ -121,7 +121,7 @@ Same source and date as above; nothing new was read. These rows turn the two **l
 - **Outside connections:** with local thumbnails on, the server asks YouTube (`i.ytimg.com`) or Vimeo (its oEmbed address, then its image host) for one picture when you save a post with a new video, or when you run "Fetch missing thumbnails". The readme's "External services" lists both, and that turning the setting off stops them. After a click, the visitor's own browser contacts the provider: that is the visitor's choice, and the line under the button says so.
 - No personal data stored; no cookies set by us.
 - Capability `manage_options` for settings. Fetched images are validated as images, size-capped (1 MB) and stored with a generated name.
-- Deactivate: embeds return to normal; data kept. Uninstall removes the option, the post meta and the stored thumbnails, unless "Keep data" is ticked.
+- Deactivate: embeds return to normal; data kept; a running "Fetch missing thumbnails" is cancelled and its scheduled batch is cleared. Uninstall removes the settings option, the background job's option, lock and scheduled batch, the post meta and the stored thumbnails folder, unless "Keep data" is ticked (`Lifecycle`, `uninstall.php`).
 
 - **v0.2** (**v0.2**). No new host and no new kind of data. F10 asks the same image hosts as F4 for a larger picture of the same video, which the readme's "External services" already covers; the setting's help text says so, and turning local thumbnails off stops it. F9 and F11 contact nobody. Uninstall already removes everything v0.2 stores (the option, the post meta, the thumbnail folder), so it does not change.
 
