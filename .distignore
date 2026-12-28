@@ -38,6 +38,11 @@ docker
 
 # The developer run checks out the factory and writes sandbox stubs next to the plugin;
 # Plugin Check builds the dist from the live checkout (Fable as Developer, 12-14).
-_factory/
+_factory
 .env
 .env.*
+
+# Maintainer and repo-meta docs: not part of the plugin (the readme links none of them).
+# No trailing slash on directories: GNU tar, which builds the dist, ignores "dir/" patterns.
+docs
+SECURITY.md
