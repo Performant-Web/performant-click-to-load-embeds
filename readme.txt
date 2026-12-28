@@ -64,6 +64,7 @@ Google's privacy policy: https://policies.google.com/privacy
 * With Elementor active and the Page builders switch on, Elementor's video widget gets the same placeholder: a YouTube video from the address in the widget's settings (the widget's YouTube player settings are removed so Elementor's player script does not start for it), a Vimeo video from its iframe. This has been checked against Elementor's source code, not yet against a running Elementor. Elementor's editor and preview keep the original video. Such a video shows no local picture unless the same post already has it stored.
 * `wp performant-embeds thumbnails --refresh` fetches every video's thumbnail again at the current quality. A picture that can't be fetched again stays as it was, and a video embedded in several posts is fetched once.
 * A long video title is kept to two lines above the play button, also once the script has turned the placeholder's link into a button (before, the title could run over the play button on a phone).
+* The plugin zip leaves out the maintainers' docs and the security policy file, so it holds only the plugin's own files.
 
 = 0.1.0 =
 * In development.
