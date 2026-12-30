@@ -1,4 +1,5 @@
 === Performant Click-to-Load Embeds ===
+Contributors: performantweb
 Tags: youtube, lazy load, embed, privacy, performance
 Requires at least: 6.8
 Tested up to: 7.2
